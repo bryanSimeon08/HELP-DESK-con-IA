@@ -1,0 +1,123 @@
+.sh-hero-title {
+  font-family: var(--sh-font-display);
+  font-size: clamp(2.25rem, 4.2vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.sh-step-number {
+  position: absolute;
+  top: -0.6rem;
+  right: 1rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--sh-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sh-card {
+  position: relative;
+}
+
+// --------------------------------------------------------------------------
+// Ventana flotante (mockup de la app real) que se asoma fuera del hero
+// --------------------------------------------------------------------------
+.sh-floating-window {
+  max-width: 46rem;
+  background: var(--sh-surface);
+  border-radius: 0.85rem;
+  box-shadow: 0 30px 60px -15px rgba(5, 25, 51, 0.45);
+  transform: translateY(3.5rem);
+  overflow: hidden;
+}
+
+// Compensa el translateY del mockup para que no se coma el espacio de la sección siguiente.
+.sh-hero-spacer {
+  height: 3.5rem;
+}
+
+.sh-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.85rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-window-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.sh-window-url {
+  margin-left: 0.75rem;
+  font-size: 0.72rem;
+  color: var(--sh-muted);
+  background: #fff;
+  border: 1px solid var(--sh-border);
+  border-radius: 1rem;
+  padding: 0.1rem 0.75rem;
+}
+
+.sh-window-body {
+  color: var(--sh-ink);
+}
+
+.sh-window-side {
+  background: var(--sh-bg);
+}
+
+.sh-mock-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  white-space: nowrap;
+}
+.sh-mock-badge-critica {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+// --------------------------------------------------------------------------
+// CTA final con un halo de color de fondo (glassmorphism sutil)
+// --------------------------------------------------------------------------
+.sh-cta-final {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sh-cta-final::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: 50%;
+  translate: -50% 0;
+  width: 40rem;
+  height: 40rem;
+  background: radial-gradient(circle, rgba(27, 111, 196, 0.12) 0%, transparent 70%);
+  z-index: -1;
+}
+
+@media (max-width: 767.98px) {
+  .sh-floating-window {
+    transform: translateY(2rem);
+  }
+  .sh-hero-spacer {
+    height: 2rem;
+  }
+  .sh-window-body .border-end {
+    border-right: none !important;
+    border-bottom: 1px solid var(--sh-border);
+  }
+}
+

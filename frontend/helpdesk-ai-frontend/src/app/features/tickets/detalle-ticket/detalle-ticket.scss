@@ -1,0 +1,21 @@
+.sh-ia-panel {
+  border-top: 3px solid var(--sh-primary);
+}
+
+.sh-ia-stat {
+  display: flex;
+  flex-direction: column;
+  background: var(--sh-bg);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+}
+.sh-ia-stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--sh-muted);
+}
+.sh-ia-stat-value {
+  font-weight: 700;
+  color: var(--sh-ink);
+}

@@ -1,0 +1,19 @@
+# Backend
+backend/helpdesk-ai-backend/target/
+
+# Frontend
+frontend/helpdesk-ai-frontend/node_modules/
+frontend/helpdesk-ai-frontend/dist/
+frontend/helpdesk-ai-frontend/.angular/
+
+# Env / secrets
+.env
+*.env.local
+CONTRA BD SUPA.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code session files (no son parte del proyecto)
+.claude/

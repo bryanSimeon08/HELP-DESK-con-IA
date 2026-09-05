@@ -1,0 +1,119 @@
+<!-- Hero -->
+<section class="sh-gradient rounded-4 text-white pt-5 px-4 px-md-5 sh-hero-landing">
+  <div class="row align-items-start g-4 pb-5">
+    <div class="col-lg-8">
+      <span class="badge bg-white text-primary-dark bg-opacity-75 mb-3 fw-semibold px-3 py-2">
+        <i class="bi bi-stars me-1"></i>Gestión de incidencias con IA
+      </span>
+      <h1 class="sh-hero-title fw-bold mb-3">
+        El soporte técnico de tu institución, organizado por inteligencia artificial
+      </h1>
+      <p class="fs-5 opacity-90 mb-4 col-lg-10">
+        SmartHelp centraliza cada solicitud, la clasifica automáticamente y le da al
+        equipo técnico las herramientas para resolver más rápido — sin WhatsApp, sin
+        correos perdidos, sin hojas de cálculo.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a routerLink="/crear-ticket" class="btn btn-light btn-lg fw-semibold text-primary-dark">
+          <i class="bi bi-plus-circle me-1"></i>Reportar una incidencia
+        </a>
+        <a routerLink="/login" class="btn btn-outline-light btn-lg">
+          <i class="bi bi-shield-lock me-1"></i>Soy personal técnico
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mockup flotante: se asoma fuera del hero, como una ventana de la app real -->
+  <div class="sh-floating-window mx-auto">
+    <div class="sh-window-bar">
+      <span class="sh-window-dot" style="background: #ff5f56"></span>
+      <span class="sh-window-dot" style="background: #ffbd2e"></span>
+      <span class="sh-window-dot" style="background: #27c93f"></span>
+      <span class="sh-window-url">smarthelp.app/tickets/9</span>
+    </div>
+    <div class="sh-window-body row g-0">
+      <div class="col-12 col-md-8 p-3 border-end">
+        <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+          <div>
+            <div class="fw-bold">Toda la sede sin internet</div>
+            <div class="small text-muted d-none d-sm-block">
+              Ningún edificio tiene conexión, ningún profesor puede dar clases...
+            </div>
+          </div>
+          <span class="sh-mock-badge sh-mock-badge-critica flex-shrink-0">CRÍTICA</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <span class="sh-chip"><i class="bi bi-tag"></i>Redes</span>
+          <span class="sh-chip"><i class="bi bi-person-gear"></i>Juan Pérez</span>
+        </div>
+      </div>
+      <div class="col-12 col-md-4 p-3 sh-window-side">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-stars text-primary"></i>
+          <span class="fw-semibold small">Sugerencia IA</span>
+        </div>
+        <div class="small text-muted mb-2">Redes · Crítica</div>
+        <div class="progress" style="height: 5px">
+          <div class="progress-bar bg-primary" style="width: 99%"></div>
+        </div>
+        <div class="small text-muted mt-1">99% confianza</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sh-hero-spacer"></div>
+
+<!-- Cómo funciona -->
+<section class="mb-5">
+  <h2 class="text-center fw-bold mb-2" data-aos="fade-up">Cómo funciona</h2>
+  <p class="text-center text-muted mb-4" data-aos="fade-up">De la incidencia a la solución, en tres pasos.</p>
+  <div class="row g-4">
+    @for (paso of pasos; track paso.titulo; let i = $index) {
+      <div class="col-md-4" data-aos="fade-up" [attr.data-aos-delay]="i * 120">
+        <div class="sh-card sh-card-hover p-4 h-100 text-center">
+          <div class="sh-icon-badge mx-auto mb-3">
+            <i class="bi {{ paso.icono }}"></i>
+          </div>
+          <div class="sh-step-number">{{ i + 1 }}</div>
+          <h5 class="fw-bold">{{ paso.titulo }}</h5>
+          <p class="text-muted small mb-0">{{ paso.texto }}</p>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Características -->
+<section class="mb-5">
+  <h2 class="text-center fw-bold mb-2" data-aos="fade-up">Por qué SmartHelp no es "otro chatbot"</h2>
+  <p class="text-center text-muted mb-4" data-aos="fade-up">
+    La IA está integrada en el flujo de gestión, no es una funcionalidad aparte.
+  </p>
+  <div class="row g-4">
+    @for (c of caracteristicas; track c.titulo; let i = $index) {
+      <div class="col-md-6" data-aos="fade-up" [attr.data-aos-delay]="i * 90">
+        <div class="d-flex gap-3">
+          <div class="sh-icon-badge flex-shrink-0">
+            <i class="bi {{ c.icono }}"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">{{ c.titulo }}</h6>
+            <p class="text-muted small mb-0">{{ c.texto }}</p>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- CTA final -->
+<section class="sh-card sh-cta-final p-5 text-center mb-4" data-aos="zoom-in">
+  <app-logo [height]="40" class="mb-3 d-inline-block" />
+  <h3 class="fw-bold mb-2">¿Tienes un problema técnico ahora mismo?</h3>
+  <p class="text-muted mb-4">Repórtalo en menos de un minuto, sin crear una cuenta.</p>
+  <a routerLink="/crear-ticket" class="btn btn-primary btn-lg px-4">
+    <i class="bi bi-plus-circle me-1"></i>Crear ticket
+  </a>
+</section>

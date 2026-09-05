@@ -1,0 +1,72 @@
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="text-center mb-4">
+      <h2 class="fw-bold mb-1">Seguimiento de mi ticket</h2>
+      <p class="text-muted">Ingresa el código que recibiste al crear tu solicitud.</p>
+    </div>
+
+    <div class="sh-card p-4">
+      <form class="d-flex gap-2 mb-3" (ngSubmit)="buscar()">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-hash"></i></span>
+          <input
+            class="form-control"
+            placeholder="Pega aquí tu código de seguimiento"
+            name="codigo"
+            [(ngModel)]="codigo"
+            required
+          />
+        </div>
+        <button class="btn btn-primary px-4" type="submit" [disabled]="cargando()">
+          @if (cargando()) {
+            <span class="spinner-border spinner-border-sm"></span>
+          } @else {
+            <i class="bi bi-search"></i>
+          }
+        </button>
+      </form>
+
+      @if (error()) {
+        <div class="alert alert-danger py-2 d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-triangle-fill"></i>{{ error() }}
+        </div>
+      }
+
+      @if (ticket(); as t) {
+        <div class="border-top pt-3">
+          <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+            <h5 class="fw-bold mb-0">{{ t.titulo }}</h5>
+            <span
+              class="badge sh-badge-estado"
+              [class.sh-badge-nuevo]="t.estado === 'NUEVO'"
+              [class.sh-badge-progreso]="t.estado === 'EN_PROGRESO'"
+              [class.sh-badge-resuelto]="t.estado === 'RESUELTO'"
+              [class.sh-badge-cerrado]="t.estado === 'CERRADO'"
+            >
+              {{ t.estado }}
+            </span>
+          </div>
+          <p class="text-muted">{{ t.descripcion }}</p>
+
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="sh-chip"><i class="bi bi-tag"></i>{{ t.categoria || 'Sin categoría' }}</span>
+            <span
+              class="sh-chip"
+              [class.sh-chip-baja]="t.prioridad === 'BAJA'"
+              [class.sh-chip-media]="t.prioridad === 'MEDIA'"
+              [class.sh-chip-alta]="t.prioridad === 'ALTA'"
+              [class.sh-chip-critica]="t.prioridad === 'CRITICA'"
+            >
+              <i class="bi bi-flag-fill"></i>{{ t.prioridad }}
+            </span>
+            <span class="sh-chip"><i class="bi bi-person-gear"></i>{{ t.tecnicoAsignado || 'Pendiente' }}</span>
+          </div>
+
+          <p class="text-muted small mb-0">
+            <i class="bi bi-clock-history me-1"></i>Creado el {{ t.fechaCreacion | date: 'medium' }}
+          </p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

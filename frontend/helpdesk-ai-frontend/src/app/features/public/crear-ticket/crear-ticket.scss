@@ -1,0 +1,14 @@
+.sh-code-box {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.65rem;
+  background: var(--sh-primary-light);
+  color: var(--sh-primary-dark);
+  letter-spacing: 0.02em;
+  font-family: "Sora", monospace;
+}
+
+.sh-ia-note {
+  background: var(--sh-primary-light);
+  border-radius: 0.65rem;
+}

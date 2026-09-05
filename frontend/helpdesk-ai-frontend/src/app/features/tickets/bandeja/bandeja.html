@@ -1,0 +1,145 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Bandeja de tickets</h4>
+    <p class="text-muted small mb-0">Vista general de todas las incidencias reportadas.</p>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm" (click)="cargar()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refrescar
+  </button>
+</div>
+
+<!-- KPIs -->
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+  <div class="col">
+    <div class="sh-kpi">
+      <div class="sh-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-inbox"></i></div>
+      <div>
+        <div class="sh-kpi-value">{{ totalAbiertos() }}</div>
+        <div class="sh-kpi-label">Abiertos</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="sh-kpi">
+      <div class="sh-kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-triangle"></i></div>
+      <div>
+        <div class="sh-kpi-value">{{ totalUrgentes() }}</div>
+        <div class="sh-kpi-label">Urgentes (alta/crítica)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="sh-kpi">
+      <div class="sh-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-person-dash"></i></div>
+      <div>
+        <div class="sh-kpi-value">{{ totalSinAsignar() }}</div>
+        <div class="sh-kpi-label">Sin asignar</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="sh-kpi">
+      <div class="sh-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+      <div>
+        <div class="sh-kpi-value">{{ totalResueltos() }}</div>
+        <div class="sh-kpi-label">Resueltos</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sh-card p-3">
+  <div class="row mb-3 g-2 align-items-center">
+    <div class="col-auto">
+      <select
+        class="form-select form-select-sm"
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event)"
+      >
+        <option value="">Todos los estados</option>
+        <option value="NUEVO">Nuevo</option>
+        <option value="EN_PROGRESO">En progreso</option>
+        <option value="RESUELTO">Resuelto</option>
+        <option value="CERRADO">Cerrado</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <select
+        class="form-select form-select-sm"
+        [ngModel]="filtroPrioridad()"
+        (ngModelChange)="filtroPrioridad.set($event)"
+      >
+        <option value="">Todas las prioridades</option>
+        <option value="BAJA">Baja</option>
+        <option value="MEDIA">Media</option>
+        <option value="ALTA">Alta</option>
+        <option value="CRITICA">Crítica</option>
+      </select>
+    </div>
+    <div class="col-auto ms-auto text-muted small">
+      {{ ticketsFiltrados().length }} ticket(s)
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <p class="text-muted mb-0 py-3 text-center">Cargando tickets...</p>
+  } @else if (ticketsFiltrados().length === 0) {
+    <p class="text-muted mb-0 py-3 text-center">No hay tickets que coincidan con los filtros.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table sh-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Título</th>
+            <th>Categoría</th>
+            <th>Prioridad</th>
+            <th>Estado</th>
+            <th>Técnico</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of ticketsFiltrados(); track t.id) {
+            <tr [routerLink]="['/tickets', t.id]" class="sh-row">
+              <td class="text-muted">#{{ t.id }}</td>
+              <td class="fw-semibold">{{ t.titulo }}</td>
+              <td>{{ t.categoria || '—' }}</td>
+              <td>
+                <span
+                  class="sh-chip"
+                  [class.sh-chip-baja]="t.prioridad === 'BAJA'"
+                  [class.sh-chip-media]="t.prioridad === 'MEDIA'"
+                  [class.sh-chip-alta]="t.prioridad === 'ALTA'"
+                  [class.sh-chip-critica]="t.prioridad === 'CRITICA'"
+                >
+                  {{ t.prioridad }}
+                </span>
+              </td>
+              <td>
+                <span
+                  class="badge sh-badge-estado"
+                  [class.sh-badge-nuevo]="t.estado === 'NUEVO'"
+                  [class.sh-badge-progreso]="t.estado === 'EN_PROGRESO'"
+                  [class.sh-badge-resuelto]="t.estado === 'RESUELTO'"
+                  [class.sh-badge-cerrado]="t.estado === 'CERRADO'"
+                >
+                  {{ t.estado }}
+                </span>
+              </td>
+              <td>
+                @if (t.tecnicoAsignado) {
+                  <span class="d-inline-flex align-items-center gap-1">
+                    <span class="sh-avatar-sm">{{ t.tecnicoAsignado.charAt(0) }}</span>
+                    {{ t.tecnicoAsignado }}
+                  </span>
+                } @else {
+                  <span class="text-muted small">Sin asignar</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

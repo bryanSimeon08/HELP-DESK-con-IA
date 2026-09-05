@@ -1,0 +1,146 @@
+<div class="mb-4">
+  <h4 class="fw-bold mb-0">Dashboard</h4>
+  <p class="text-muted small mb-0">Indicadores generales de la operación de soporte.</p>
+</div>
+
+@if (cargando()) {
+  <p class="text-muted">Cargando indicadores...</p>
+} @else if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+} @else if (resumen(); as r) {
+  <!-- KPIs principales -->
+  <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col">
+      <div class="sh-kpi">
+        <div class="sh-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-ticket-detailed"></i></div>
+        <div>
+          <div class="sh-kpi-value">{{ r.totalTickets }}</div>
+          <div class="sh-kpi-label">Tickets totales</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sh-kpi">
+        <div class="sh-kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-inbox"></i></div>
+        <div>
+          <div class="sh-kpi-value">{{ r.ticketsAbiertos }}</div>
+          <div class="sh-kpi-label">Abiertos</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sh-kpi">
+        <div class="sh-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+        <div>
+          <div class="sh-kpi-value">{{ r.ticketsResueltos }}</div>
+          <div class="sh-kpi-label">Resueltos</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sh-kpi">
+        <div class="sh-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-clock-history"></i></div>
+        <div>
+          <div class="sh-kpi-value">{{ r.tiempoPromedioResolucionHoras }}h</div>
+          <div class="sh-kpi-label">Tiempo prom. resolución</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <!-- Tickets por estado -->
+    <div class="col-md-6">
+      <div class="sh-card sh-card-hover p-4 h-100">
+        <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart me-1"></i>Tickets por estado</h6>
+        @for (c of r.porEstado; track c.etiqueta) {
+          <div class="sh-bar-row">
+            <span class="sh-bar-label">{{ c.etiqueta }}</span>
+            <div class="sh-bar-track">
+              <div
+                class="sh-bar-fill"
+                [style.width.%]="(c.cantidad / maxPorEstado()) * 100"
+                [style.background]="colorEstado(c.etiqueta)"
+              ></div>
+            </div>
+            <span class="sh-bar-value">{{ c.cantidad }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Tickets por categoría -->
+    <div class="col-md-6">
+      <div class="sh-card sh-card-hover p-4 h-100">
+        <h6 class="fw-bold mb-3"><i class="bi bi-tags me-1"></i>Tickets por categoría</h6>
+        @if (r.porCategoria.length === 0) {
+          <p class="text-muted small mb-0">Sin categorías asignadas todavía.</p>
+        }
+        @for (c of r.porCategoria; track c.etiqueta) {
+          <div class="sh-bar-row">
+            <span class="sh-bar-label">{{ c.etiqueta }}</span>
+            <div class="sh-bar-track">
+              <div class="sh-bar-fill bg-primary" [style.width.%]="(c.cantidad / maxPorCategoria()) * 100"></div>
+            </div>
+            <span class="sh-bar-value">{{ c.cantidad }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Carga por técnico -->
+    <div class="col-md-6">
+      <div class="sh-card sh-card-hover p-4 h-100">
+        <h6 class="fw-bold mb-3"><i class="bi bi-people me-1"></i>Carga por técnico</h6>
+        @if (r.cargaPorTecnico.length === 0) {
+          <p class="text-muted small mb-0">Todavía no hay tickets asignados.</p>
+        }
+        @for (c of r.cargaPorTecnico; track c.etiqueta) {
+          <div class="sh-bar-row">
+            <span class="sh-bar-label">{{ c.etiqueta }}</span>
+            <div class="sh-bar-track">
+              <div class="sh-bar-fill bg-info" [style.width.%]="(c.cantidad / maxCargaTecnico()) * 100"></div>
+            </div>
+            <span class="sh-bar-value">{{ c.cantidad }}</span>
+          </div>
+        }
+        <p class="text-muted small mt-2 mb-0">
+          <i class="bi bi-person-dash me-1"></i>{{ r.ticketsSinAsignar }} ticket(s) sin asignar
+        </p>
+      </div>
+    </div>
+
+    <!-- Efectividad de la IA -->
+    <div class="col-md-6">
+      <div class="sh-card p-4 h-100 sh-ia-panel">
+        <h6 class="fw-bold mb-3"><i class="bi bi-stars me-1"></i>Efectividad de la IA</h6>
+
+        <div class="d-flex flex-column align-items-center mb-3">
+          <div class="sh-donut mb-2" [style.--sh-donut-value]="r.iaPorcentajeEfectividad">
+            <div class="sh-donut-label">
+              <div class="fw-bold fs-4 brand-font">{{ r.iaPorcentajeEfectividad }}%</div>
+            </div>
+          </div>
+          <p class="text-muted small mb-0 text-center">
+            de las sugerencias evaluadas fueron aceptadas sin corrección
+          </p>
+        </div>
+
+        <div class="d-flex justify-content-around text-center">
+          <div>
+            <div class="fw-bold text-success">{{ r.iaAceptados }}</div>
+            <div class="small text-muted">Aceptadas</div>
+          </div>
+          <div>
+            <div class="fw-bold text-secondary">{{ r.iaCorregidos }}</div>
+            <div class="small text-muted">Corregidas</div>
+          </div>
+          <div>
+            <div class="fw-bold text-warning">{{ r.iaPendientes }}</div>
+            <div class="small text-muted">Pendientes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
