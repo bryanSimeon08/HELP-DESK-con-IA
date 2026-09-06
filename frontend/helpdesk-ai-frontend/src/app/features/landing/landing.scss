@@ -26,20 +26,30 @@
 }
 
 // --------------------------------------------------------------------------
-// Ventana flotante (mockup de la app real) que se asoma fuera del hero
+// Ventana flotante (mockup de la app real) que se asoma fuera del hero.
+// Vive FUERA de .sh-gradient a propósito: esa sección tiene overflow:hidden
+// (para contener su textura de puntos) y recortaría la tarjeta si estuviera
+// adentro. El margen negativo la sube para que se superponga al hero.
 // --------------------------------------------------------------------------
+.sh-hero-landing {
+  padding-bottom: 2.25rem;
+}
+
 .sh-floating-window {
+  position: relative; // .sh-gradient usa position:relative + isolation:isolate,
+  z-index: 1;          // lo que la pinta por encima del flujo normal aunque
+                        // venga antes en el DOM; esto la vuelve a poner arriba.
   max-width: 46rem;
+  margin-top: -1.25rem;
   background: var(--sh-surface);
   border-radius: 0.85rem;
-  box-shadow: 0 30px 60px -15px rgba(5, 25, 51, 0.45);
-  transform: translateY(3.5rem);
+  box-shadow: 0 30px 60px -15px rgba(5, 25, 51, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
 
-// Compensa el translateY del mockup para que no se coma el espacio de la sección siguiente.
+// Espacio de aire entre la tarjeta flotante y la sección siguiente.
 .sh-hero-spacer {
-  height: 3.5rem;
+  height: 3rem;
 }
 
 .sh-window-bar {
@@ -109,8 +119,11 @@
 }
 
 @media (max-width: 767.98px) {
+  .sh-hero-landing {
+    padding-bottom: 2rem;
+  }
   .sh-floating-window {
-    transform: translateY(2rem);
+    margin-top: -1.5rem;
   }
   .sh-hero-spacer {
     height: 2rem;

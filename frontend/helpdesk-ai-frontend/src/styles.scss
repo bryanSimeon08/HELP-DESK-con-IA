@@ -53,6 +53,10 @@ body {
 body {
   margin: 0;
   background-color: var(--sh-bg);
+  // Textura sutil de puntos en toda la app (no solo en el hero), para que el
+  // fondo detrás de tarjetas/secciones no se vea plano.
+  background-image: radial-gradient(rgba(15, 41, 66, 0.09) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
   -webkit-font-smoothing: antialiased;
 }
 
