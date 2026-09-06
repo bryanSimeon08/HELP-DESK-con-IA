@@ -1,89 +1,106 @@
-# HelpDesk AI — Backend (Spring Boot)
+# SmartHelp — Backend (Spring Boot)
 
-API REST del sistema de gestión de incidencias. Conectado a PostgreSQL (Supabase)
-vía el **connection pooler** (Supavisor, modo transaction, puerto 6543) — la
-conexión directa (`db.*.supabase.co`) no funciona en redes sin IPv6.
+API REST + WebSocket del sistema de gestión de incidencias. Conectado a
+PostgreSQL (Supabase) vía el **connection pooler** (Supavisor, modo
+transaction, puerto 6543) — la conexión directa (`db.*.supabase.co`) no
+funciona en redes sin IPv6.
 
 ## Requisitos
 
 - Java 17+ (probado con Java 20)
 - No hace falta tener Maven instalado: el proyecto incluye el Maven Wrapper (`mvnw` / `mvnw.cmd`)
 
-## Variables de entorno necesarias
+## Variables de entorno
 
-| Variable | Descripción | Ejemplo |
+Todo el equipo comparte el mismo proyecto de Supabase, la misma cuenta de
+Gmail y la misma API key de Gemini — pide estos valores reales a quien
+administre el proyecto (no van en este repositorio).
+
+| Variable | Obligatoria | Descripción |
 |---|---|---|
-| `DB_URL` | JDBC URL al pooler de Supabase (**debe** incluir `?prepareThreshold=0`) | `jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0` |
-| `DB_USER` | Usuario del pooler (formato `postgres.<project_ref>`) | `postgres.jqpxcdcrwxduzwdhqfjh` |
-| `DB_PASSWORD` | Contraseña de la base de datos | (la generada en Supabase) |
-| `JWT_SECRET` | Secreto para firmar los JWT (mínimo 32 caracteres) | cualquier string largo y aleatorio |
-| `GEMINI_API_KEY` | API key de Gemini (Google AI Studio) para el motor de IA | — |
-| `GEMINI_MODEL` | Modelo de Gemini a usar (opcional) | `gemini-flash-lite-latest` (default) |
-
-Si no se definen, `application.yml` usa valores por defecto de desarrollo
-(`DB_PASSWORD` queda vacío a propósito — hay que definirlo siempre).
+| `DB_PASSWORD` | Sí | Contraseña de la base de datos (Supabase) |
+| `GEMINI_API_KEY` | Sí (para que la IA funcione) | API key de Google AI Studio |
+| `MAIL_USERNAME` | No | Correo de Gmail remitente. Si se omite, el sistema simplemente no envía correos (no falla) |
+| `MAIL_PASSWORD` | No (requerida si se define `MAIL_USERNAME`) | Contraseña de aplicación de Gmail (no la contraseña normal) |
+| `SUPABASE_URL` | No | URL del proyecto de Supabase, para subir adjuntos |
+| `SUPABASE_SERVICE_KEY` | No (requerida si se define `SUPABASE_URL`) | Secret key de Supabase (Project Settings → API). Si se omite, la carga de adjuntos queda deshabilitada sin afectar el resto |
+| `JWT_SECRET` | No | Secreto para firmar los JWT. Tiene un valor por defecto de desarrollo |
+| `DB_URL`, `DB_USER` | No | Ya apuntan por defecto al pooler del proyecto compartido |
 
 ## Levantar el proyecto (PowerShell)
 
 ```powershell
-$env:DB_URL = 'jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0'
-$env:DB_USER = 'postgres.jqpxcdcrwxduzwdhqfjh'
-$env:DB_PASSWORD = 'TU_PASSWORD_AQUI'
-$env:JWT_SECRET = 'una-clave-larga-y-aleatoria-de-al-menos-32-caracteres'
+$env:DB_PASSWORD = "TU_PASSWORD_AQUI"
+$env:GEMINI_API_KEY = "TU_GEMINI_API_KEY_AQUI"
+$env:MAIL_USERNAME = "correo@gmail.com"
+$env:MAIL_PASSWORD = "contraseña-de-aplicacion-de-16-caracteres"
+$env:SUPABASE_URL = "https://jqpxcdcrwxduzwdhqfjh.supabase.co"
+$env:SUPABASE_SERVICE_KEY = "TU_SUPABASE_SECRET_KEY_AQUI"
 .\mvnw.cmd spring-boot:run
 ```
 
-La API queda en `http://localhost:8080`. Swagger UI: `http://localhost:8080/swagger-ui/index.html`.
+## Levantar el proyecto (Git Bash / macOS / Linux)
 
-## Usuario de prueba
+```bash
+DB_PASSWORD='TU_PASSWORD_AQUI' \
+GEMINI_API_KEY='TU_GEMINI_API_KEY_AQUI' \
+MAIL_USERNAME='correo@gmail.com' \
+MAIL_PASSWORD='contraseña-de-aplicacion-de-16-caracteres' \
+SUPABASE_URL='https://jqpxcdcrwxduzwdhqfjh.supabase.co' \
+SUPABASE_SERVICE_KEY='TU_SUPABASE_SECRET_KEY_AQUI' \
+./mvnw.cmd spring-boot:run
+```
+
+La API queda en `http://localhost:8080`. Swagger UI: `http://localhost:8080/swagger-ui.html`.
+
+## Usuarios de prueba
 
 ```
-email: admin@helpdeskai.com
-password: Admin123!
+admin@helpdeskai.com     / Admin123!   (rol ADMIN)
+tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 ```
 
-(Rota esta contraseña antes de producción — ver `POST /api/auth/login`.)
+(Rotar estas contraseñas antes de producción.)
 
 ## Endpoints principales
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
+| POST | `/api/auth/login` | Público | Login de técnico/administrador → JWT |
 | POST | `/api/tickets` | Público | Crear ticket como invitado |
 | GET | `/api/tickets/seguimiento/{codigo}` | Público | Consultar estado por código de seguimiento |
-| POST | `/api/auth/login` | Público | Login de técnico/administrador → JWT |
-| GET | `/api/tickets` | JWT | Bandeja de tickets |
-| GET | `/api/tickets/{id}` | JWT | Detalle de un ticket |
-| PUT | `/api/tickets/{id}/asignar` | JWT | Asignar técnico |
+| PUT | `/api/tickets/seguimiento/{codigo}/satisfaccion` | Público | Calificar la atención (1-5) |
+| GET/POST | `/api/tickets/seguimiento/{codigo}/comentarios` | Público | Chat del solicitante |
+| GET/POST | `/api/tickets/seguimiento/{codigo}/adjuntos` | Público | Adjuntar archivos (solicitante) |
+| GET | `/api/tickets`, `/api/tickets/{id}` | JWT | Bandeja / detalle de ticket |
+| PUT | `/api/tickets/{id}/asignar` | JWT (ADMIN) | Asignar técnico |
+| PUT | `/api/tickets/{id}/tomar` | JWT | Autoasignarse el ticket |
 | PUT | `/api/tickets/{id}/estado` | JWT | Cambiar estado (exige `comentarioSolucion` si es RESUELTO/CERRADO) |
-| POST | `/api/tickets/{id}/comentarios` | JWT | Comentar un ticket |
-| GET | `/api/categorias` | Público (GET) | Listar categorías |
-| GET | `/api/tickets/{id}/analisis-ia` | JWT | Ver la sugerencia de la IA para el ticket |
+| GET/POST | `/api/tickets/{id}/comentarios` | JWT | Chat del técnico |
+| GET/POST | `/api/tickets/{id}/adjuntos` | JWT | Adjuntar archivos (staff) |
+| GET | `/api/tickets/{id}/analisis-ia` | JWT | Ver la sugerencia de la IA |
 | POST | `/api/tickets/{id}/analizar-ia` | JWT | Re-disparar el análisis manualmente |
-| PUT | `/api/tickets/{id}/analisis-ia/feedback` | JWT | Técnico marca `ACEPTADO` o `CORREGIDO` |
+| PUT | `/api/tickets/{id}/analisis-ia/feedback` | JWT | Marcar `ACEPTADO` o `CORREGIDO` |
+| GET | `/api/usuarios`, POST, PUT `/estado` | JWT (ADMIN) | Gestión del equipo (crear/activar/desactivar) |
+| GET | `/api/categorias` | Público | Listar categorías |
+| GET | `/api/dashboard/resumen` | JWT (ADMIN) | Indicadores agregados |
+| WS | `/ws` → `/topic/tickets/{id}(/adjuntos)` | — | Chat y adjuntos en tiempo real (STOMP/SockJS) |
 
 ## Motor de IA (Gemini)
 
-Al crear un ticket, un listener (`IaEventListener`, disparado `AFTER_COMMIT` para no
-leer un ticket que aún no existe en la BD) llama a Gemini con un prompt estructurado
-y `responseSchema` — la IA nunca "conversa", solo devuelve JSON:
-`{ categoria, prioridad, resumen, confianza }`. Ese resultado se guarda en
-`analisis_ia` y además actualiza el ticket (prioridad siempre, categoría solo si el
-solicitante no eligió una). El técnico puede luego marcar la sugerencia como
-`ACEPTADO` o `CORREGIDO` — eso es lo que alimentará el indicador de "efectividad de
-la IA" en el dashboard.
+Al crear un ticket, un listener asíncrono (`AFTER_COMMIT`) llama a Gemini con
+un prompt estructurado y `responseSchema` para clasificar (`categoria`,
+`prioridad`, `resumen`, `confianza`) — nunca "conversa" en esta llamada. Ese
+resultado calcula además el vencimiento de SLA y dispara el saludo inicial
+del chat. Mientras el ticket no tenga técnico asignado, cada mensaje del
+solicitante dispara una segunda llamada conversacional (`responderChat`); en
+cuanto un técnico toma el ticket, la IA se retira automáticamente.
 
 Notas encontradas en la práctica:
 - Los modelos "flash" de Gemini devuelven **503 (alta demanda)** con cierta
   frecuencia — `GeminiClient` reintenta 3 veces con backoff antes de rendirse.
-- Se usa `gemini-flash-lite-latest` por defecto (rápido, barato, suficiente para
-  clasificación). Cambiable con `GEMINI_MODEL`.
-- Si el análisis falla (Gemini caído, cuota agotada), el ticket sigue siendo
-  100% utilizable de forma manual — el análisis solo queda pendiente.
-
-## Pendiente (próximas fases)
-
-- Endpoints de dashboard (KPIs, SLA, efectividad de la IA)
-- Subida de adjuntos a Supabase Storage
-- WebSocket para notificaciones en tiempo real
-- Gestión de usuarios/técnicos (CRUD) para el administrador
-- Detección de tickets duplicados/similares (embeddings)
+- Se usa `gemini-flash-lite-latest` por defecto. Cambiable con `GEMINI_MODEL`.
+- Si el análisis falla, el ticket sigue siendo 100% utilizable de forma
+  manual — el análisis solo queda pendiente.
+- La IA nunca finge haber visto una imagen adjunta: el prompt le aclara que
+  solo recibe texto.
