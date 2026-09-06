@@ -3,11 +3,13 @@ import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../environments/environment';
 import { Comentario } from './ticket';
+import { Adjunto } from './adjunto';
 
 /**
- * Conexión STOMP/SockJS compartida a /ws. Cada ticket se suscribe a su propio
- * /topic/tickets/{id} — así el solicitante (sin login) y el técnico ven los
- * mensajes nuevos sin recargar la página.
+ * Conexión STOMP/SockJS compartida a /ws. Cada ticket se suscribe a sus
+ * propios /topic/tickets/{id} (comentarios) y /topic/tickets/{id}/adjuntos
+ * (archivos) — así el solicitante (sin login) y el técnico ven todo en vivo,
+ * sin recargar la página.
  */
 @Service()
 export class ChatSocket {
@@ -38,14 +40,19 @@ export class ChatSocket {
     return this.conectando;
   }
 
-  async suscribir(ticketId: number, alRecibir: (comentario: Comentario) => void): Promise<() => void> {
+  private async suscribirA<T>(topic: string, alRecibir: (dato: T) => void): Promise<() => void> {
     await this.conectar();
-    const subscription: StompSubscription = this.client!.subscribe(
-      `/topic/tickets/${ticketId}`,
-      (mensaje: IMessage) => {
-        alRecibir(JSON.parse(mensaje.body) as Comentario);
-      }
-    );
+    const subscription: StompSubscription = this.client!.subscribe(topic, (mensaje: IMessage) => {
+      alRecibir(JSON.parse(mensaje.body) as T);
+    });
     return () => subscription.unsubscribe();
+  }
+
+  suscribir(ticketId: number, alRecibir: (comentario: Comentario) => void): Promise<() => void> {
+    return this.suscribirA<Comentario>(`/topic/tickets/${ticketId}`, alRecibir);
+  }
+
+  suscribirAdjuntos(ticketId: number, alRecibir: (adjunto: Adjunto) => void): Promise<() => void> {
+    return this.suscribirA<Adjunto>(`/topic/tickets/${ticketId}/adjuntos`, alRecibir);
   }
 }

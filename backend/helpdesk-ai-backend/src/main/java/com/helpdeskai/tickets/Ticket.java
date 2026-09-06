@@ -66,6 +66,12 @@ public class Ticket {
     @Column(name = "sla_vencimiento")
     private OffsetDateTime slaVencimiento;
 
+    @Column(name = "calificacion_satisfaccion")
+    private Integer calificacionSatisfaccion;
+
+    @Column(name = "comentario_satisfaccion", columnDefinition = "text")
+    private String comentarioSatisfaccion;
+
     @PrePersist
     @PreUpdate
     private void actualizarFecha() {

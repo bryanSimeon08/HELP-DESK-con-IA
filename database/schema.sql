@@ -57,7 +57,10 @@ create table tickets (
     codigo_seguimiento uuid not null unique default gen_random_uuid(),
     fecha_creacion timestamptz not null default now(),
     fecha_actualizacion timestamptz not null default now(),
-    sla_vencimiento timestamptz
+    sla_vencimiento timestamptz,
+    calificacion_satisfaccion integer
+        check (calificacion_satisfaccion is null or calificacion_satisfaccion between 1 and 5),
+    comentario_satisfaccion text
 );
 
 create index idx_tickets_estado on tickets(estado);
@@ -149,6 +152,14 @@ create table sla_config (
     tiempo_resolucion_horas integer not null,
     unique (categoria_id, prioridad)
 );
+
+-- Valores por defecto (categoria_id = null → aplica a cualquier categoría).
+-- Si se agrega una fila específica por categoría, esa tiene prioridad sobre esta.
+insert into sla_config (categoria_id, prioridad, tiempo_respuesta_horas, tiempo_resolucion_horas) values
+    (null, 'CRITICA', 1, 4),
+    (null, 'ALTA', 2, 8),
+    (null, 'MEDIA', 4, 24),
+    (null, 'BAJA', 8, 72);
 
 -- =========================================================
 -- Seguridad: Row Level Security activado en todas las tablas.

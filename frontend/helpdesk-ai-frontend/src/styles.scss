@@ -330,3 +330,54 @@ a {
   opacity: 0.75;
   margin-bottom: 0.15rem;
 }
+
+// ---------- Adjuntos ----------
+
+.sh-adjunto-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 12rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--sh-bg);
+  border: 1px solid var(--sh-border);
+  font-size: 0.8rem;
+  color: var(--sh-ink);
+
+  img {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: cover;
+    border-radius: 0.3rem;
+  }
+
+  i {
+    color: var(--sh-primary);
+  }
+}
+
+// ---------- Calificación de satisfacción (estrellas) ----------
+
+.sh-estrellas {
+  font-size: 1.6rem;
+  color: #f59e0b;
+  display: flex;
+  gap: 0.25rem;
+  justify-content: center;
+
+  i {
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  i:hover {
+    transform: scale(1.15);
+  }
+}
+
+.sh-estrellas-fijas i {
+  cursor: default;
+}
+.sh-estrellas-fijas i:hover {
+  transform: none;
+}

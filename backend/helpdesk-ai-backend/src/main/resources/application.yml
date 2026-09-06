@@ -31,6 +31,11 @@ spring:
           starttls:
             enable: true
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 server:
   port: ${PORT:8080}
 
@@ -47,6 +52,11 @@ app:
   mail:
     remitente: ${MAIL_USERNAME:}
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
+
+  storage:
+    supabase-url: ${SUPABASE_URL:}
+    supabase-service-key: ${SUPABASE_SERVICE_KEY:}
+    bucket: ${SUPABASE_STORAGE_BUCKET:adjuntos-tickets}
 
 springdoc:
   swagger-ui:

@@ -56,4 +56,49 @@ public class EmailService {
             log.warn("No se pudo enviar el correo de seguimiento a {}. El ticket sigue creado normalmente.", destinatario, e);
         }
     }
+
+    public void enviarCambioEstado(String destinatario, String nombreSolicitante, String tituloTicket,
+                                    String estadoNuevo, String comentarioSolucion, String codigoSeguimiento) {
+        if (remitente == null || remitente.isBlank()) {
+            log.warn("MAIL_USERNAME no configurado: no se envía correo de cambio de estado.");
+            return;
+        }
+
+        String enlace = frontendUrl + "/seguimiento?codigo=" + codigoSeguimiento;
+        String mensajeEstado = switch (estadoNuevo) {
+            case "EN_PROGRESO" -> "Un técnico ya está atendiendo tu ticket.";
+            case "RESUELTO" -> "¡Buenas noticias! Tu ticket fue marcado como resuelto.";
+            case "CERRADO" -> "Tu ticket fue cerrado.";
+            default -> "El estado de tu ticket cambió a " + estadoNuevo + ".";
+        };
+        String bloqueSolucion = (comentarioSolucion != null && !comentarioSolucion.isBlank())
+                ? "<p><strong>Solución documentada por el técnico:</strong></p><p style=\"background:#f6f7fb; padding:10px 16px; border-radius:8px;\">%s</p>".formatted(comentarioSolucion)
+                : "";
+
+        String html = """
+                <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
+                  <h2 style="color:#1b6fc4;">SmartHelp</h2>
+                  <p>Hola %s,</p>
+                  <p>%s</p>
+                  <p>Ticket: <strong>%s</strong></p>
+                  %s
+                  <p>Puedes ver el detalle y conversar con el equipo aquí:</p>
+                  <p><a href="%s" style="color:#1b6fc4;">%s</a></p>
+                  <p style="color:#64748b; font-size: 13px; margin-top: 24px;">Este correo fue generado automáticamente por SmartHelp.</p>
+                </div>
+                """.formatted(nombreSolicitante, mensajeEstado, tituloTicket, bloqueSolucion, enlace, enlace);
+
+        try {
+            MimeMessage mensaje = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mensaje, "UTF-8");
+            helper.setFrom(remitente);
+            helper.setTo(destinatario);
+            helper.setSubject("Actualización de tu ticket — " + tituloTicket);
+            helper.setText(html, true);
+            mailSender.send(mensaje);
+            log.info("Correo de cambio de estado ({}) enviado a {}", estadoNuevo, destinatario);
+        } catch (Exception e) {
+            log.warn("No se pudo enviar el correo de cambio de estado a {}.", destinatario, e);
+        }
+    }
 }

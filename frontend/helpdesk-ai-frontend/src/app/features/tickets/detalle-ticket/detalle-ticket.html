@@ -22,15 +22,20 @@
       <div class="sh-card p-4 mb-3">
         <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
           <h4 class="fw-bold mb-0">{{ t.titulo }}</h4>
-          <span
-            class="badge sh-badge-estado"
-            [class.sh-badge-nuevo]="t.estado === 'NUEVO'"
-            [class.sh-badge-progreso]="t.estado === 'EN_PROGRESO'"
-            [class.sh-badge-resuelto]="t.estado === 'RESUELTO'"
-            [class.sh-badge-cerrado]="t.estado === 'CERRADO'"
-          >
-            {{ t.estado }}
-          </span>
+          <div class="d-flex flex-column align-items-end gap-1">
+            <span
+              class="badge sh-badge-estado"
+              [class.sh-badge-nuevo]="t.estado === 'NUEVO'"
+              [class.sh-badge-progreso]="t.estado === 'EN_PROGRESO'"
+              [class.sh-badge-resuelto]="t.estado === 'RESUELTO'"
+              [class.sh-badge-cerrado]="t.estado === 'CERRADO'"
+            >
+              {{ t.estado }}
+            </span>
+            @if (t.vencido) {
+              <span class="badge bg-danger-subtle text-danger"><i class="bi bi-alarm"></i> SLA vencido</span>
+            }
+          </div>
         </div>
         <p class="text-muted mb-3">{{ t.descripcion }}</p>
 
@@ -47,6 +52,9 @@
           </span>
           <span class="sh-chip"><i class="bi bi-person-gear"></i>{{ t.tecnicoAsignado || 'Sin asignar' }}</span>
           <span class="sh-chip"><i class="bi bi-hash"></i>{{ t.codigoSeguimiento }}</span>
+          @if (t.slaVencimiento) {
+            <span class="sh-chip"><i class="bi bi-clock-history"></i>Vence: {{ t.slaVencimiento | date: 'short' }}</span>
+          }
         </div>
       </div>
 
@@ -89,7 +97,30 @@
           </button>
         }
 
+        @if (adjuntos().length > 0) {
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            @for (a of adjuntos(); track a.id) {
+              <a [href]="a.url" target="_blank" rel="noopener" class="sh-adjunto-chip">
+                @if (esImagen(a.nombreArchivo)) {
+                  <img [src]="a.url" [alt]="a.nombreArchivo" />
+                } @else {
+                  <i class="bi bi-file-earmark-pdf"></i>
+                }
+                <span class="text-truncate">{{ a.nombreArchivo }}</span>
+              </a>
+            }
+          </div>
+        }
+
         <div class="d-flex gap-2">
+          <label class="btn btn-outline-secondary mb-0" [class.disabled]="subiendoArchivo()">
+            @if (subiendoArchivo()) {
+              <span class="spinner-border spinner-border-sm"></span>
+            } @else {
+              <i class="bi bi-paperclip"></i>
+            }
+            <input type="file" hidden accept="image/*,.pdf" (change)="subirArchivo($event)" [disabled]="subiendoArchivo()" />
+          </label>
           <input
             class="form-control"
             placeholder="Escribe un comentario para el solicitante..."

@@ -17,6 +17,10 @@ export interface Ticket {
   codigoSeguimiento: string;
   fechaCreacion: string;
   fechaActualizacion: string;
+  slaVencimiento: string | null;
+  vencido: boolean;
+  calificacionSatisfaccion: number | null;
+  comentarioSatisfaccion: string | null;
 }
 
 export interface CrearTicketRequest {
@@ -122,5 +126,9 @@ export class TicketService {
 
   enviarFeedbackIa(id: number, feedback: 'ACEPTADO' | 'CORREGIDO'): Observable<AnalisisIa> {
     return this.http.put<AnalisisIa>(`${this.base}/${id}/analisis-ia/feedback`, { feedback });
+  }
+
+  calificarSatisfaccion(codigo: string, calificacion: number, comentario?: string): Observable<Ticket> {
+    return this.http.put<Ticket>(`${this.base}/seguimiento/${codigo}/satisfaccion`, { calificacion, comentario });
   }
 }

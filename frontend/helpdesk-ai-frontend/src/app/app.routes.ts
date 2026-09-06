@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { adminGuard } from './core/guards/admin-guard';
+import { guestGuard } from './core/guards/guest-guard';
 
 export const routes: Routes = [
   {
@@ -9,11 +10,13 @@ export const routes: Routes = [
   },
   {
     path: 'crear-ticket',
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/public/crear-ticket/crear-ticket').then((m) => m.CrearTicket),
   },
   {
     path: 'seguimiento',
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/public/seguimiento/seguimiento').then((m) => m.Seguimiento),
   },

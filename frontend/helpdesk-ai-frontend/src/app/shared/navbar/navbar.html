@@ -18,12 +18,14 @@
 
     <div class="collapse navbar-collapse" id="shNavContent">
       <div class="d-flex flex-column flex-lg-row gap-lg-1 align-items-lg-center ms-auto">
-        <a class="nav-link sh-nav-link px-3" routerLink="/crear-ticket" routerLinkActive="active">
-          <i class="bi bi-plus-circle me-1"></i>Crear ticket
-        </a>
-        <a class="nav-link sh-nav-link px-3" routerLink="/seguimiento" routerLinkActive="active">
-          <i class="bi bi-search me-1"></i>Mi ticket
-        </a>
+        @if (!auth.estaAutenticado()) {
+          <a class="nav-link sh-nav-link px-3" routerLink="/crear-ticket" routerLinkActive="active">
+            <i class="bi bi-plus-circle me-1"></i>Crear ticket
+          </a>
+          <a class="nav-link sh-nav-link px-3" routerLink="/seguimiento" routerLinkActive="active">
+            <i class="bi bi-search me-1"></i>Mi ticket
+          </a>
+        }
 
         @if (auth.estaAutenticado()) {
           <a class="nav-link sh-nav-link px-3" routerLink="/tickets" routerLinkActive="active">

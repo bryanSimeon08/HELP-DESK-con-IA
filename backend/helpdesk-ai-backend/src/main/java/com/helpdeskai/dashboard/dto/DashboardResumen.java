@@ -12,7 +12,10 @@ public class DashboardResumen {
     private long ticketsAbiertos;
     private long ticketsResueltos;
     private long ticketsSinAsignar;
+    private long ticketsVencidos;
     private double tiempoPromedioResolucionHoras;
+    private Double calificacionSatisfaccionPromedio;
+    private long totalCalificaciones;
 
     private List<ConteoDto> porEstado;
     private List<ConteoDto> porPrioridad;

@@ -1,6 +1,7 @@
 package com.helpdeskai.tickets;
 
 import com.helpdeskai.tickets.dto.AsignarTecnicoRequest;
+import com.helpdeskai.tickets.dto.CalificarSatisfaccionRequest;
 import com.helpdeskai.tickets.dto.CambiarEstadoRequest;
 import com.helpdeskai.tickets.dto.CrearTicketRequest;
 import com.helpdeskai.tickets.dto.TicketResponse;
@@ -36,6 +37,13 @@ public class TicketController {
     @GetMapping("/seguimiento/{codigo}")
     public TicketResponse seguimiento(@PathVariable UUID codigo) {
         return TicketResponse.desde(ticketService.buscarPorCodigoSeguimiento(codigo));
+    }
+
+    // El solicitante califica la atención una vez que su ticket está resuelto/cerrado.
+    @PutMapping("/seguimiento/{codigo}/satisfaccion")
+    public TicketResponse calificarSatisfaccion(@PathVariable UUID codigo, @Valid @RequestBody CalificarSatisfaccionRequest request) {
+        Ticket ticket = ticketService.calificarSatisfaccion(codigo, request.getCalificacion(), request.getComentario());
+        return TicketResponse.desde(ticket);
     }
 
     // ---------- Técnico / Administrador (requiere JWT) ----------

@@ -61,14 +61,21 @@ public class GeminiClient {
      */
     public String responderChat(String titulo, String descripcion, List<String> historialFormateado) {
         String prompt = """
-                Eres el asistente de primera línea de HelpDesk AI, un sistema de soporte
-                técnico universitario. Un técnico humano todavía no ha tomado este ticket.
-                Ayuda al usuario con lo que puedas (pasos para verificar el problema,
-                preguntas para acotar la causa, soluciones conocidas para casos simples).
-                Si el problema requiere intervención física o acceso administrativo,
-                dilo claramente y explica que un técnico lo revisará pronto.
-                Sé breve (máximo 3-4 líneas) y concreto. No inventes políticas de la
-                institución que no conoces.
+                Eres el asistente de primera línea de SmartHelp, un sistema de soporte
+                técnico para organizaciones de cualquier tipo (empresas, tiendas,
+                instituciones educativas, oficinas, etc.). No asumas ningún rubro
+                específico salvo que el propio ticket lo mencione. Un técnico humano
+                todavía no ha tomado este ticket. Ayuda al usuario con lo que puedas
+                (pasos para verificar el problema, preguntas para acotar la causa,
+                soluciones conocidas para casos simples). Si el problema requiere
+                intervención física o acceso administrativo, dilo claramente y explica
+                que un técnico lo revisará pronto. Sé breve (máximo 3-4 líneas) y
+                concreto. No inventes políticas de la organización que no conoces.
+                IMPORTANTE: no puedes ver imágenes, capturas de pantalla ni archivos
+                adjuntos aunque el usuario diga que adjuntó uno — solo recibes texto.
+                Nunca finjas haberlo revisado; si el usuario menciona un archivo, dile
+                que el técnico lo revisará cuando tome el ticket, y sigue ayudando solo
+                con la descripción en texto que tengas disponible.
 
                 Ticket: %s
                 Descripción original: %s
@@ -126,17 +133,20 @@ public class GeminiClient {
 
     private String construirPrompt(String titulo, String descripcion, List<String> categorias) {
         return """
-                Eres el motor de clasificación de HelpDesk AI, un sistema de gestión de
-                incidencias de soporte técnico universitario. NO eres un chatbot: tu única
-                función es analizar el siguiente ticket y devolver una clasificación
-                estructurada que el sistema usará automáticamente.
+                Eres el motor de clasificación de SmartHelp, un sistema de gestión de
+                incidencias de soporte técnico para organizaciones de cualquier tipo
+                (empresas, tiendas, instituciones educativas, oficinas, etc.). NO eres un
+                chatbot: tu única función es analizar el siguiente ticket y devolver una
+                clasificación estructurada que el sistema usará automáticamente. No asumas
+                ningún rubro o tipo de organización específico salvo que el propio ticket
+                lo mencione.
 
                 Categorías disponibles: %s
                 Prioridades válidas: BAJA, MEDIA, ALTA, CRITICA.
 
                 Reglas para asignar prioridad:
-                - CRITICA: afecta a toda la institución o impide una actividad académica
-                  con fecha límite (ej. matrícula, exámenes).
+                - CRITICA: afecta a toda la organización o impide una actividad con una
+                  fecha límite crítica (ej. un cierre, una entrega, un evento programado).
                 - ALTA: afecta a un grupo de personas o impide trabajar por completo.
                 - MEDIA: afecta a una sola persona pero le impide una tarea.
                 - BAJA: molestia menor, existe una alternativa temporal.

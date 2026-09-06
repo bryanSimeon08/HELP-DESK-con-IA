@@ -40,6 +40,20 @@ public class DashboardService {
                 .filter(t -> t.getAsignadoA() == null && t.getEstado() != EstadoTicket.CERRADO)
                 .count();
 
+        java.time.OffsetDateTime ahora = java.time.OffsetDateTime.now();
+        long vencidos = tickets.stream()
+                .filter(t -> t.getEstado() != EstadoTicket.RESUELTO && t.getEstado() != EstadoTicket.CERRADO)
+                .filter(t -> t.getSlaVencimiento() != null && t.getSlaVencimiento().isBefore(ahora))
+                .count();
+
+        List<Integer> calificaciones = tickets.stream()
+                .map(Ticket::getCalificacionSatisfaccion)
+                .filter(c -> c != null)
+                .toList();
+        Double calificacionPromedio = calificaciones.isEmpty()
+                ? null
+                : Math.round(calificaciones.stream().mapToInt(Integer::intValue).average().orElse(0) * 10) / 10.0;
+
         double tiempoPromedio = tickets.stream()
                 .filter(t -> (t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO)
                         && t.getFechaCreacion() != null && t.getFechaActualizacion() != null)
@@ -69,7 +83,10 @@ public class DashboardService {
                 .ticketsAbiertos(abiertos)
                 .ticketsResueltos(resueltos)
                 .ticketsSinAsignar(sinAsignar)
+                .ticketsVencidos(vencidos)
                 .tiempoPromedioResolucionHoras(Math.round(tiempoPromedio * 10) / 10.0)
+                .calificacionSatisfaccionPromedio(calificacionPromedio)
+                .totalCalificaciones(calificaciones.size())
                 .porEstado(porEstado)
                 .porPrioridad(porPrioridad)
                 .porCategoria(porCategoria)

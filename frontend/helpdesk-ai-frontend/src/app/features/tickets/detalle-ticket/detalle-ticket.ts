@@ -6,6 +6,7 @@ import { AnalisisIa, Comentario, EstadoTicket, Ticket, TicketService } from '../
 import { Usuario, UsuarioService } from '../../../core/services/usuario';
 import { Auth } from '../../../core/services/auth';
 import { ChatSocket } from '../../../core/services/chat-socket';
+import { Adjunto, AdjuntoService } from '../../../core/services/adjunto';
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink],
@@ -18,12 +19,15 @@ export class DetalleTicket implements OnInit, OnDestroy {
   private ticketService = inject(TicketService);
   private usuarioService = inject(UsuarioService);
   private chatSocket = inject(ChatSocket);
+  private adjuntoService = inject(AdjuntoService);
   protected auth = inject(Auth);
 
   ticket = signal<Ticket | null>(null);
   analisisIa = signal<AnalisisIa | null>(null);
   tecnicos = signal<Usuario[]>([]);
   comentarios = signal<Comentario[]>([]);
+  adjuntos = signal<Adjunto[]>([]);
+  subiendoArchivo = signal(false);
   cargando = signal(true);
   cargandoIa = signal(true);
   error = signal<string | null>(null);
@@ -36,13 +40,16 @@ export class DetalleTicket implements OnInit, OnDestroy {
 
   private ticketId!: number;
   private desuscribir: (() => void) | null = null;
+  private desuscribirAdjuntos: (() => void) | null = null;
 
   ngOnInit(): void {
     this.ticketId = Number(this.route.snapshot.paramMap.get('id'));
     this.cargar();
     this.cargarAnalisisIa();
     this.cargarComentarios();
+    this.cargarAdjuntos();
     this.suscribirChat();
+    this.suscribirAdjuntosSocket();
 
     if (this.auth.rol() === 'ADMIN') {
       this.usuarioService.listarTecnicos().subscribe({
@@ -54,6 +61,7 @@ export class DetalleTicket implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.desuscribir?.();
+    this.desuscribirAdjuntos?.();
   }
 
   private cargar(): void {
@@ -102,6 +110,44 @@ export class DetalleTicket implements OnInit, OnDestroy {
   private agregarComentarioLocal(comentario: Comentario): void {
     if (this.comentarios().some((c) => c.id === comentario.id)) return;
     this.comentarios.update((lista) => [...lista, comentario]);
+  }
+
+  private cargarAdjuntos(): void {
+    this.adjuntoService.listarPorTicket(this.ticketId).subscribe({
+      next: (lista) => this.adjuntos.set(lista),
+      error: () => this.adjuntos.set([]),
+    });
+  }
+
+  private suscribirAdjuntosSocket(): void {
+    this.chatSocket.suscribirAdjuntos(this.ticketId, (adjunto) => {
+      this.agregarAdjuntoLocal(adjunto);
+    }).then((desuscribir) => (this.desuscribirAdjuntos = desuscribir));
+  }
+
+  private agregarAdjuntoLocal(adjunto: Adjunto): void {
+    if (this.adjuntos().some((a) => a.id === adjunto.id)) return;
+    this.adjuntos.update((lista) => [...lista, adjunto]);
+  }
+
+  subirArchivo(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) return;
+
+    this.subiendoArchivo.set(true);
+    this.adjuntoService.subir(this.ticketId, archivo).subscribe({
+      next: (creado) => {
+        this.agregarAdjuntoLocal(creado);
+        this.subiendoArchivo.set(false);
+        input.value = '';
+      },
+      error: (err) => {
+        this.subiendoArchivo.set(false);
+        this.error.set(err?.error?.mensaje || 'No se pudo subir el archivo.');
+        input.value = '';
+      },
+    });
   }
 
   reanalizar(): void {
@@ -166,6 +212,10 @@ export class DetalleTicket implements OnInit, OnDestroy {
           );
         },
       });
+  }
+
+  esImagen(nombreArchivo: string): boolean {
+    return /\.(jpe?g|png|webp|gif)$/i.test(nombreArchivo);
   }
 
   comentar(): void {

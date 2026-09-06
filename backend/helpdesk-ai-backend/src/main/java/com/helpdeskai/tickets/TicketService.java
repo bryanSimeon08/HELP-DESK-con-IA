@@ -128,7 +128,23 @@ public class TicketService {
 
         registrarHistorial(ticket, estadoAnterior, nuevoEstado.name(), quienCambia);
 
+        eventPublisher.publishEvent(new TicketEstadoCambiadoEvent(ticket.getId(), nuevoEstado.name(), comentarioSolucion));
+
         return ticket;
+    }
+
+    @Transactional
+    public Ticket calificarSatisfaccion(UUID codigo, int calificacion, String comentario) {
+        Ticket ticket = buscarPorCodigoSeguimiento(codigo);
+
+        boolean estaCerrado = ticket.getEstado() == EstadoTicket.RESUELTO || ticket.getEstado() == EstadoTicket.CERRADO;
+        if (!estaCerrado) {
+            throw new BusinessException("Solo se puede calificar un ticket resuelto o cerrado");
+        }
+
+        ticket.setCalificacionSatisfaccion(calificacion);
+        ticket.setComentarioSatisfaccion(comentario);
+        return ticketRepository.save(ticket);
     }
 
     private void registrarHistorial(Ticket ticket, String estadoAnterior, String estadoNuevo, Usuario usuario) {

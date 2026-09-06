@@ -5,6 +5,7 @@ import com.helpdeskai.categorias.CategoriaRepository;
 import com.helpdeskai.comentarios.ChatService;
 import com.helpdeskai.common.ResourceNotFoundException;
 import com.helpdeskai.ia.dto.AnalisisIaResultado;
+import com.helpdeskai.sla.SlaService;
 import com.helpdeskai.tickets.PrioridadTicket;
 import com.helpdeskai.tickets.Ticket;
 import com.helpdeskai.tickets.TicketRepository;
@@ -27,6 +28,7 @@ public class IaAnalysisService {
     private final CategoriaRepository categoriaRepository;
     private final AnalisisIARepository analisisIARepository;
     private final ChatService chatService;
+    private final SlaService slaService;
 
     @Transactional
     public AnalisisIA analizar(Long ticketId) {
@@ -67,6 +69,10 @@ public class IaAnalysisService {
         } catch (IllegalArgumentException e) {
             log.warn("Prioridad sugerida por la IA no reconocida: {}", resultado.prioridad());
         }
+
+        Long categoriaId = ticket.getCategoria() != null ? ticket.getCategoria().getId() : null;
+        ticket.setSlaVencimiento(slaService.calcularVencimiento(ticket.getFechaCreacion(), categoriaId, ticket.getPrioridad()));
+
         ticketRepository.save(ticket);
 
         // Primer mensaje del chat: solo la primera vez y solo si nadie lo tomó todavía.

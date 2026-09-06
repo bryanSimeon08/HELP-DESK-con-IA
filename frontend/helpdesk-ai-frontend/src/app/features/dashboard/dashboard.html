@@ -9,7 +9,7 @@
   <div class="alert alert-danger">{{ error() }}</div>
 } @else if (resumen(); as r) {
   <!-- KPIs principales -->
-  <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+  <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
     <div class="col">
       <div class="sh-kpi">
         <div class="sh-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-ticket-detailed"></i></div>
@@ -39,10 +39,28 @@
     </div>
     <div class="col">
       <div class="sh-kpi">
+        <div class="sh-kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-alarm"></i></div>
+        <div>
+          <div class="sh-kpi-value">{{ r.ticketsVencidos }}</div>
+          <div class="sh-kpi-label">Vencidos (SLA)</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sh-kpi">
         <div class="sh-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-clock-history"></i></div>
         <div>
           <div class="sh-kpi-value">{{ r.tiempoPromedioResolucionHoras }}h</div>
           <div class="sh-kpi-label">Tiempo prom. resolución</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sh-kpi">
+        <div class="sh-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-star-fill"></i></div>
+        <div>
+          <div class="sh-kpi-value">{{ r.calificacionSatisfaccionPromedio ?? '—' }}</div>
+          <div class="sh-kpi-label">Satisfacción ({{ r.totalCalificaciones }} calif.)</div>
         </div>
       </div>
     </div>

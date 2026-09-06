@@ -22,8 +22,16 @@ public class TicketResponse {
     private String codigoSeguimiento;
     private OffsetDateTime fechaCreacion;
     private OffsetDateTime fechaActualizacion;
+    private OffsetDateTime slaVencimiento;
+    private boolean vencido;
+    private Integer calificacionSatisfaccion;
+    private String comentarioSatisfaccion;
 
     public static TicketResponse desde(Ticket t) {
+        boolean estaCerrado = t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO;
+        boolean vencido = !estaCerrado && t.getSlaVencimiento() != null
+                && t.getSlaVencimiento().isBefore(OffsetDateTime.now());
+
         return TicketResponse.builder()
                 .id(t.getId())
                 .titulo(t.getTitulo())
@@ -35,6 +43,10 @@ public class TicketResponse {
                 .codigoSeguimiento(t.getCodigoSeguimiento() != null ? t.getCodigoSeguimiento().toString() : null)
                 .fechaCreacion(t.getFechaCreacion())
                 .fechaActualizacion(t.getFechaActualizacion())
+                .slaVencimiento(t.getSlaVencimiento())
+                .vencido(vencido)
+                .calificacionSatisfaccion(t.getCalificacionSatisfaccion())
+                .comentarioSatisfaccion(t.getComentarioSatisfaccion())
                 .build();
     }
 }

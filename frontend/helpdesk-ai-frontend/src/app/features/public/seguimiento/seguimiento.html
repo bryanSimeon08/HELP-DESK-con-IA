@@ -102,7 +102,30 @@
             }
           </div>
 
-          <div class="d-flex gap-2">
+          @if (adjuntos().length > 0) {
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              @for (a of adjuntos(); track a.id) {
+                <a [href]="a.url" target="_blank" rel="noopener" class="sh-adjunto-chip">
+                  @if (esImagen(a.nombreArchivo)) {
+                    <img [src]="a.url" [alt]="a.nombreArchivo" />
+                  } @else {
+                    <i class="bi bi-file-earmark-pdf"></i>
+                  }
+                  <span class="text-truncate">{{ a.nombreArchivo }}</span>
+                </a>
+              }
+            </div>
+          }
+
+          <div class="d-flex gap-2 mb-4">
+            <label class="btn btn-outline-secondary mb-0" [class.disabled]="subiendoArchivo()">
+              @if (subiendoArchivo()) {
+                <span class="spinner-border spinner-border-sm"></span>
+              } @else {
+                <i class="bi bi-paperclip"></i>
+              }
+              <input type="file" hidden accept="image/*,.pdf" (change)="subirArchivo($event)" [disabled]="subiendoArchivo()" />
+            </label>
             <input
               class="form-control"
               placeholder="Escribe tu mensaje..."
@@ -115,6 +138,45 @@
               <i class="bi bi-send"></i>
             </button>
           </div>
+
+          @if (t.estado === 'RESUELTO' || t.estado === 'CERRADO') {
+            <div class="sh-card p-3 text-center" style="background: var(--sh-bg)">
+              @if (t.calificacionSatisfaccion || calificacionEnviada()) {
+                <p class="fw-semibold mb-1"><i class="bi bi-check-circle-fill text-success me-1"></i>¡Gracias por tu calificación!</p>
+                <div class="sh-estrellas sh-estrellas-fijas">
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <i class="bi" [class.bi-star-fill]="n <= (t.calificacionSatisfaccion || calificacionSeleccionada)" [class.bi-star]="n > (t.calificacionSatisfaccion || calificacionSeleccionada)"></i>
+                  }
+                </div>
+              } @else {
+                <p class="fw-semibold mb-2">¿Cómo calificarías la atención recibida?</p>
+                <div class="sh-estrellas mb-2">
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <i
+                      class="bi"
+                      [class.bi-star-fill]="n <= calificacionSeleccionada"
+                      [class.bi-star]="n > calificacionSeleccionada"
+                      (click)="calificar(n)"
+                    ></i>
+                  }
+                </div>
+                @if (calificacionSeleccionada > 0) {
+                  <div class="d-flex gap-2 justify-content-center">
+                    <input
+                      class="form-control form-control-sm"
+                      style="max-width: 20rem"
+                      placeholder="Cuéntanos más (opcional)"
+                      [(ngModel)]="comentarioSatisfaccion"
+                      name="comentarioSatisfaccion"
+                    />
+                    <button class="btn btn-primary btn-sm" (click)="enviarCalificacion()" [disabled]="enviandoCalificacion()">
+                      Enviar
+                    </button>
+                  </div>
+                }
+              }
+            </div>
+          }
         </div>
       }
     </div>

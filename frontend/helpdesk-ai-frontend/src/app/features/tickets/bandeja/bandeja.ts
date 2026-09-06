@@ -44,6 +44,7 @@ export class Bandeja implements OnInit {
   totalResueltos = computed(
     () => this.tickets().filter((t) => t.estado === 'RESUELTO' || t.estado === 'CERRADO').length
   );
+  totalVencidos = computed(() => this.tickets().filter((t) => t.vencido).length);
 
   ngOnInit(): void {
     this.cargar();

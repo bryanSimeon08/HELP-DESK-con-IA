@@ -2,6 +2,7 @@ package com.helpdeskai.email;
 
 import com.helpdeskai.ia.TicketCreadoEvent;
 import com.helpdeskai.tickets.Ticket;
+import com.helpdeskai.tickets.TicketEstadoCambiadoEvent;
 import com.helpdeskai.tickets.TicketRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -40,6 +41,28 @@ public class EmailEventListener {
             );
         } catch (Exception e) {
             log.warn("No se pudo enviar el correo de seguimiento para el ticket {}", evento.ticketId(), e);
+        }
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    public void alCambiarEstado(TicketEstadoCambiadoEvent evento) {
+        try {
+            Ticket ticket = ticketRepository.findById(evento.ticketId()).orElseThrow();
+            if (ticket.getCreadoPorSolicitante() == null) {
+                return;
+            }
+            emailService.enviarCambioEstado(
+                    ticket.getCreadoPorSolicitante().getEmail(),
+                    ticket.getCreadoPorSolicitante().getNombre(),
+                    ticket.getTitulo(),
+                    evento.estadoNuevo(),
+                    evento.comentarioSolucion(),
+                    ticket.getCodigoSeguimiento().toString()
+            );
+        } catch (Exception e) {
+            log.warn("No se pudo enviar el correo de cambio de estado para el ticket {}", evento.ticketId(), e);
         }
     }
 }

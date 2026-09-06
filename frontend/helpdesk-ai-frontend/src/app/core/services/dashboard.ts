@@ -13,7 +13,10 @@ export interface DashboardResumen {
   ticketsAbiertos: number;
   ticketsResueltos: number;
   ticketsSinAsignar: number;
+  ticketsVencidos: number;
   tiempoPromedioResolucionHoras: number;
+  calificacionSatisfaccionPromedio: number | null;
+  totalCalificaciones: number;
   porEstado: Conteo[];
   porPrioridad: Conteo[];
   porCategoria: Conteo[];
