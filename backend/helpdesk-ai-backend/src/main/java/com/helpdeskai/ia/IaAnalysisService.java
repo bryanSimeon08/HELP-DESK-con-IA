@@ -2,6 +2,7 @@ package com.helpdeskai.ia;
 
 import com.helpdeskai.categorias.Categoria;
 import com.helpdeskai.categorias.CategoriaRepository;
+import com.helpdeskai.comentarios.ChatService;
 import com.helpdeskai.common.ResourceNotFoundException;
 import com.helpdeskai.ia.dto.AnalisisIaResultado;
 import com.helpdeskai.tickets.PrioridadTicket;
@@ -25,6 +26,7 @@ public class IaAnalysisService {
     private final TicketRepository ticketRepository;
     private final CategoriaRepository categoriaRepository;
     private final AnalisisIARepository analisisIARepository;
+    private final ChatService chatService;
 
     @Transactional
     public AnalisisIA analizar(Long ticketId) {
@@ -34,6 +36,8 @@ public class IaAnalysisService {
         List<String> categorias = categoriaRepository.findAll().stream()
                 .map(Categoria::getNombre)
                 .toList();
+
+        boolean esPrimerAnalisis = analisisIARepository.findByTicketId(ticketId).isEmpty();
 
         AnalisisIaResultado resultado = geminiClient.analizarTicket(
                 ticket.getTitulo(), ticket.getDescripcion(), categorias
@@ -64,6 +68,14 @@ public class IaAnalysisService {
             log.warn("Prioridad sugerida por la IA no reconocida: {}", resultado.prioridad());
         }
         ticketRepository.save(ticket);
+
+        // Primer mensaje del chat: solo la primera vez y solo si nadie lo tomó todavía.
+        if (esPrimerAnalisis && ticket.getAsignadoA() == null) {
+            String saludo = ("¡Hola! Ya revisé tu ticket: %s. Un técnico lo va a atender pronto, "
+                    + "pero mientras tanto puedo ayudarte si quieres contarme más detalles o "
+                    + "intentar algún paso básico de solución.").formatted(resultado.resumen());
+            chatService.agregarComentarioIa(ticket.getId(), saludo);
+        }
 
         return analisis;
     }

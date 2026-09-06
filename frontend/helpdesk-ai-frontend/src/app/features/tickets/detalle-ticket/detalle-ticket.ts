@@ -1,10 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AnalisisIa, EstadoTicket, Ticket, TicketService } from '../../../core/services/ticket';
+import { AnalisisIa, Comentario, EstadoTicket, Ticket, TicketService } from '../../../core/services/ticket';
 import { Usuario, UsuarioService } from '../../../core/services/usuario';
 import { Auth } from '../../../core/services/auth';
+import { ChatSocket } from '../../../core/services/chat-socket';
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink],
@@ -12,15 +13,17 @@ import { Auth } from '../../../core/services/auth';
   styleUrl: './detalle-ticket.scss',
   templateUrl: './detalle-ticket.html',
 })
-export class DetalleTicket implements OnInit {
+export class DetalleTicket implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private ticketService = inject(TicketService);
   private usuarioService = inject(UsuarioService);
+  private chatSocket = inject(ChatSocket);
   protected auth = inject(Auth);
 
   ticket = signal<Ticket | null>(null);
   analisisIa = signal<AnalisisIa | null>(null);
   tecnicos = signal<Usuario[]>([]);
+  comentarios = signal<Comentario[]>([]);
   cargando = signal(true);
   cargandoIa = signal(true);
   error = signal<string | null>(null);
@@ -32,11 +35,14 @@ export class DetalleTicket implements OnInit {
   nuevoComentario = '';
 
   private ticketId!: number;
+  private desuscribir: (() => void) | null = null;
 
   ngOnInit(): void {
     this.ticketId = Number(this.route.snapshot.paramMap.get('id'));
     this.cargar();
     this.cargarAnalisisIa();
+    this.cargarComentarios();
+    this.suscribirChat();
 
     if (this.auth.rol() === 'ADMIN') {
       this.usuarioService.listarTecnicos().subscribe({
@@ -44,6 +50,10 @@ export class DetalleTicket implements OnInit {
         error: () => this.tecnicos.set([]),
       });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.desuscribir?.();
   }
 
   private cargar(): void {
@@ -74,6 +84,24 @@ export class DetalleTicket implements OnInit {
         this.cargandoIa.set(false);
       },
     });
+  }
+
+  private cargarComentarios(): void {
+    this.ticketService.listarComentarios(this.ticketId).subscribe({
+      next: (lista) => this.comentarios.set(lista),
+      error: () => this.comentarios.set([]),
+    });
+  }
+
+  private suscribirChat(): void {
+    this.chatSocket.suscribir(this.ticketId, (comentario) => {
+      this.agregarComentarioLocal(comentario);
+    }).then((desuscribir) => (this.desuscribir = desuscribir));
+  }
+
+  private agregarComentarioLocal(comentario: Comentario): void {
+    if (this.comentarios().some((c) => c.id === comentario.id)) return;
+    this.comentarios.update((lista) => [...lista, comentario]);
   }
 
   reanalizar(): void {
@@ -110,6 +138,16 @@ export class DetalleTicket implements OnInit {
     });
   }
 
+  tomarTicket(): void {
+    this.ticketService.tomarTicket(this.ticketId).subscribe({
+      next: (actualizado) => {
+        this.ticket.set(actualizado);
+        this.mensajeExito.set('Tomaste este ticket. La IA ya no responderá automáticamente.');
+      },
+      error: () => this.error.set('No se pudo tomar el ticket.'),
+    });
+  }
+
   cambiarEstado(): void {
     this.error.set(null);
     this.ticketService
@@ -134,8 +172,8 @@ export class DetalleTicket implements OnInit {
     if (!this.nuevoComentario.trim()) return;
 
     this.ticketService.comentar(this.ticketId, this.nuevoComentario).subscribe({
-      next: () => {
-        this.mensajeExito.set('Comentario agregado.');
+      next: (creado) => {
+        this.agregarComentarioLocal(creado);
         this.nuevoComentario = '';
       },
       error: () => this.error.set('No se pudo agregar el comentario.'),

@@ -72,8 +72,8 @@ create index idx_tickets_codigo_seguimiento on tickets(codigo_seguimiento);
 create table comentarios (
     id bigserial primary key,
     ticket_id bigint not null references tickets(id) on delete cascade,
-    autor_tipo varchar(20) not null check (autor_tipo in ('SOLICITANTE', 'TECNICO')),
-    autor_id bigint not null,
+    autor_tipo varchar(20) not null check (autor_tipo in ('SOLICITANTE', 'TECNICO', 'IA')),
+    autor_id bigint, -- null cuando autor_tipo = 'IA'
     mensaje text not null,
     fecha timestamptz not null default now()
 );

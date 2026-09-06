@@ -39,7 +39,7 @@
   --sh-bg: #f6f7fb;
   --sh-surface: #ffffff;
   --sh-border: #e2e8f0;
-  --sh-font-display: "Sora", "Inter", system-ui, sans-serif;
+  --sh-font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 // --------------------------------------------------------------------------
@@ -60,6 +60,8 @@ h1,
 h2,
 h3,
 h4,
+h5,
+h6,
 .brand-font {
   font-family: var(--sh-font-display);
   letter-spacing: -0.01em;
@@ -275,4 +277,56 @@ a {
 .sh-kpi-label {
   font-size: 0.78rem;
   color: var(--sh-muted);
+}
+
+// ---------- Chat en vivo (bandeja/detalle de ticket y seguimiento público) ----------
+
+.sh-chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 26rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.sh-chat-msg {
+  max-width: 80%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.sh-chat-msg-solicitante {
+  align-self: flex-start;
+  background: var(--sh-bg);
+  border-bottom-left-radius: 0.2rem;
+}
+
+.sh-chat-msg-tecnico {
+  align-self: flex-end;
+  background: var(--sh-primary);
+  color: #fff;
+  border-bottom-right-radius: 0.2rem;
+}
+
+.sh-chat-msg-ia {
+  align-self: flex-start;
+  background: #f0e9ff;
+  border: 1px solid #ddc9ff;
+  border-bottom-left-radius: 0.2rem;
+}
+
+.sh-chat-msg-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.75;
+  margin-bottom: 0.15rem;
 }

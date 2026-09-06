@@ -44,11 +44,7 @@ public class GeminiClient {
         Map<String, Object> body = construirRequestBody(prompt, categoriasDisponibles);
 
         JsonNode respuesta = llamarConReintentos(body);
-
-        String textoJson = respuesta
-                .path("candidates").path(0)
-                .path("content").path("parts").path(0)
-                .path("text").asText();
+        String textoJson = extraerTexto(respuesta);
 
         try {
             return objectMapper.readValue(textoJson, AnalisisIaResultado.class);
@@ -56,6 +52,46 @@ public class GeminiClient {
             log.warn("No se pudo parsear la respuesta de Gemini: {}", textoJson, e);
             throw new IllegalStateException("Respuesta de IA no interpretable", e);
         }
+    }
+
+    /**
+     * Respuesta conversacional para el chat de un ticket. Solo se usa MIENTRAS
+     * el ticket no tiene técnico asignado (ver ChatIaListener) — es la
+     * funcionalidad "complementaria" de chat, no el motor de clasificación.
+     */
+    public String responderChat(String titulo, String descripcion, List<String> historialFormateado) {
+        String prompt = """
+                Eres el asistente de primera línea de HelpDesk AI, un sistema de soporte
+                técnico universitario. Un técnico humano todavía no ha tomado este ticket.
+                Ayuda al usuario con lo que puedas (pasos para verificar el problema,
+                preguntas para acotar la causa, soluciones conocidas para casos simples).
+                Si el problema requiere intervención física o acceso administrativo,
+                dilo claramente y explica que un técnico lo revisará pronto.
+                Sé breve (máximo 3-4 líneas) y concreto. No inventes políticas de la
+                institución que no conoces.
+
+                Ticket: %s
+                Descripción original: %s
+
+                Conversación hasta ahora:
+                %s
+
+                Responde solo con tu mensaje para el usuario, sin JSON ni formato extra.
+                """.formatted(titulo, descripcion, String.join("\n", historialFormateado));
+
+        Map<String, Object> body = Map.of(
+                "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt))))
+        );
+
+        JsonNode respuesta = llamarConReintentos(body);
+        return extraerTexto(respuesta).trim();
+    }
+
+    private String extraerTexto(JsonNode respuesta) {
+        return respuesta
+                .path("candidates").path(0)
+                .path("content").path("parts").path(0)
+                .path("text").asText();
     }
 
     // Gemini responde 503 "high demand" con cierta frecuencia; es transitorio,

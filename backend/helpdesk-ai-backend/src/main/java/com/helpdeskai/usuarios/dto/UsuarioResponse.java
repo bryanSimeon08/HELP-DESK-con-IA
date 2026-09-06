@@ -12,13 +12,21 @@ public class UsuarioResponse {
     private String nombre;
     private String email;
     private RolUsuario rol;
+    private boolean activo;
+    private long ticketsActivos;
 
     public static UsuarioResponse desde(Usuario u) {
+        return desde(u, 0);
+    }
+
+    public static UsuarioResponse desde(Usuario u, long ticketsActivos) {
         return UsuarioResponse.builder()
                 .id(u.getId())
                 .nombre(u.getNombre())
                 .email(u.getEmail())
                 .rol(u.getRol())
+                .activo(u.isActivo())
+                .ticketsActivos(ticketsActivos)
                 .build();
     }
 }

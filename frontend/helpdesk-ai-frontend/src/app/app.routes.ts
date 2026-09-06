@@ -37,5 +37,10 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
+  {
+    path: 'equipo',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/equipo/equipo').then((m) => m.Equipo),
+  },
   { path: '**', redirectTo: '' },
 ];

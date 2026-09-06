@@ -21,9 +21,10 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "polyfills": ["src/polyfills-global.ts"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "allowedCommonJsDependencies": ["aos"],
+            "allowedCommonJsDependencies": ["aos", "@stomp/stompjs", "sockjs-client"],
             "assets": [
               {
                 "glob": "**/*",

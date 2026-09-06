@@ -37,6 +37,16 @@ export interface CambiarEstadoRequest {
   comentarioSolucion?: string;
 }
 
+export type AutorTipo = 'SOLICITANTE' | 'TECNICO' | 'IA';
+
+export interface Comentario {
+  id: number;
+  ticketId: number;
+  autorTipo: AutorTipo;
+  mensaje: string;
+  fecha: string;
+}
+
 export type FeedbackIa = 'ACEPTADO' | 'CORREGIDO' | 'PENDIENTE';
 
 export interface AnalisisIa {
@@ -74,12 +84,32 @@ export class TicketService {
     return this.http.put<Ticket>(`${this.base}/${id}/asignar`, request);
   }
 
+  tomarTicket(id: number): Observable<Ticket> {
+    return this.http.put<Ticket>(`${this.base}/${id}/tomar`, {});
+  }
+
   cambiarEstado(id: number, request: CambiarEstadoRequest): Observable<Ticket> {
     return this.http.put<Ticket>(`${this.base}/${id}/estado`, request);
   }
 
-  comentar(id: number, mensaje: string): Observable<void> {
-    return this.http.post<void>(`${this.base}/${id}/comentarios`, { mensaje });
+  // ---------- Chat: staff (JWT) ----------
+
+  listarComentarios(id: number): Observable<Comentario[]> {
+    return this.http.get<Comentario[]>(`${this.base}/${id}/comentarios`);
+  }
+
+  comentar(id: number, mensaje: string): Observable<Comentario> {
+    return this.http.post<Comentario>(`${this.base}/${id}/comentarios`, { mensaje });
+  }
+
+  // ---------- Chat: solicitante (público, vía código de seguimiento) ----------
+
+  listarComentariosPublico(codigo: string): Observable<Comentario[]> {
+    return this.http.get<Comentario[]>(`${this.base}/seguimiento/${codigo}/comentarios`);
+  }
+
+  comentarPublico(codigo: string, mensaje: string): Observable<Comentario> {
+    return this.http.post<Comentario>(`${this.base}/seguimiento/${codigo}/comentarios`, { mensaje });
   }
 
   obtenerAnalisisIa(id: number): Observable<AnalisisIa> {

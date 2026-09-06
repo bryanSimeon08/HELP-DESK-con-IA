@@ -31,8 +31,8 @@ public class Comentario {
     @Column(name = "autor_tipo", nullable = false, length = 20)
     private AutorTipo autorTipo;
 
-    @Column(name = "autor_id", nullable = false)
-    private Long autorId;
+    @Column(name = "autor_id")
+    private Long autorId; // null cuando autorTipo = IA
 
     @Column(nullable = false, columnDefinition = "text")
     private String mensaje;

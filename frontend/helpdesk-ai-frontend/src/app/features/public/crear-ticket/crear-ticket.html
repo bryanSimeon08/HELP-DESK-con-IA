@@ -47,7 +47,7 @@
           está analizando tu ticket para asignarle categoría y prioridad.
         </p>
         <div class="d-flex gap-2 justify-content-center">
-          <a class="btn btn-primary" routerLink="/seguimiento">
+          <a class="btn btn-primary" routerLink="/seguimiento" [queryParams]="{ codigo: codigoGenerado() }">
             <i class="bi bi-search me-1"></i>Ver seguimiento
           </a>
           <button class="btn btn-outline-secondary" (click)="nuevoTicket()">

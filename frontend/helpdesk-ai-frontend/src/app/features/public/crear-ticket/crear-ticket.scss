@@ -5,7 +5,7 @@
   background: var(--sh-primary-light);
   color: var(--sh-primary-dark);
   letter-spacing: 0.02em;
-  font-family: "Sora", monospace;
+  font-family: var(--sh-font-display);
 }
 
 .sh-ia-note {

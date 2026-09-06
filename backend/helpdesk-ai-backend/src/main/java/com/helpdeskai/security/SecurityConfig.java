@@ -42,6 +42,8 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/tickets").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/categorias").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // WebSocket: el solicitante (sin login) también debe poder conectarse al chat en vivo
+                        .requestMatchers("/ws/**").permitAll()
                         // Dashboard e indicadores: solo administradores
                         .requestMatchers("/api/dashboard/**").hasRole("ADMIN")
                         // El resto (bandeja, cambiar estado, comentar, etc.) requiere JWT de staff

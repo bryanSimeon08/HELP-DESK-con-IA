@@ -1,9 +1,5 @@
 package com.helpdeskai.tickets;
 
-import com.helpdeskai.comentarios.AutorTipo;
-import com.helpdeskai.comentarios.Comentario;
-import com.helpdeskai.comentarios.ComentarioRepository;
-import com.helpdeskai.comentarios.dto.CrearComentarioRequest;
 import com.helpdeskai.tickets.dto.AsignarTecnicoRequest;
 import com.helpdeskai.tickets.dto.CambiarEstadoRequest;
 import com.helpdeskai.tickets.dto.CrearTicketRequest;
@@ -27,7 +23,6 @@ import java.util.UUID;
 public class TicketController {
 
     private final TicketService ticketService;
-    private final ComentarioRepository comentarioRepository;
     private final UsuarioRepository usuarioRepository;
 
     // ---------- Público (sin login) ----------
@@ -67,29 +62,21 @@ public class TicketController {
         return TicketResponse.desde(ticket);
     }
 
+    // El propio técnico toma el ticket. Este es el punto en el que la IA dejar
+    // de responder automáticamente en el chat: a partir de aquí el humano decide.
+    @PutMapping("/{id}/tomar")
+    public TicketResponse tomarTicket(@PathVariable Long id, Authentication authentication) {
+        Usuario tecnico = usuarioActual(authentication);
+        Ticket ticket = ticketService.asignarTecnico(id, tecnico.getId(), tecnico);
+        return TicketResponse.desde(ticket);
+    }
+
     @PutMapping("/{id}/estado")
     public TicketResponse cambiarEstado(@PathVariable Long id, @Valid @RequestBody CambiarEstadoRequest request,
                                          Authentication authentication) {
         Usuario quienCambia = usuarioActual(authentication);
         Ticket ticket = ticketService.cambiarEstado(id, request.getNuevoEstado(), request.getComentarioSolucion(), quienCambia);
         return TicketResponse.desde(ticket);
-    }
-
-    @PostMapping("/{id}/comentarios")
-    public ResponseEntity<Void> comentar(@PathVariable Long id, @Valid @RequestBody CrearComentarioRequest request,
-                                          Authentication authentication) {
-        Ticket ticket = ticketService.buscarPorId(id);
-        Usuario autor = usuarioActual(authentication);
-
-        Comentario comentario = Comentario.builder()
-                .ticket(ticket)
-                .autorTipo(AutorTipo.TECNICO)
-                .autorId(autor.getId())
-                .mensaje(request.getMensaje())
-                .build();
-        comentarioRepository.save(comentario);
-
-        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     private Usuario usuarioActual(Authentication authentication) {
