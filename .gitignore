@@ -4,7 +4,6 @@ backend/helpdesk-ai-backend/target/
 # Frontend
 frontend/helpdesk-ai-frontend/node_modules/
 frontend/helpdesk-ai-frontend/dist/
-frontend/helpdesk-ai-frontend/.angular/
 
 # Env / secrets
 .env

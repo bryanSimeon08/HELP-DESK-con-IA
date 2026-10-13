@@ -1,46 +1,32 @@
-# SmartHelp — Frontend (Angular)
+# SmartHelp — Frontend (React)
 
-Interfaz web del sistema de gestión de incidencias: landing pública, flujo de
-invitado (crear ticket / seguimiento con chat en vivo) y panel de staff
-(bandeja, detalle de ticket, dashboard, gestión de equipo).
+SPA en **React 19 + TypeScript + Vite** que consume la API de `backend/helpdesk-ai-backend`.
 
 ## Requisitos
 
-- Node.js 24+ (esta versión de Angular CLI no funciona con Node 20)
-- El **backend debe estar corriendo en `http://localhost:8080`** antes de usar el frontend en desarrollo (ver `../backend/helpdesk-ai-backend/README.md`)
+- Node.js 20 o superior
+- Backend corriendo en `http://localhost:8080`
 
-## Instalación y arranque
+## Uso
 
 ```bash
 npm install
-npm start
+npm run dev      # http://localhost:4200 (puerto permitido por el CORS del backend)
+npm run build    # genera dist/
 ```
 
-Esto ejecuta `ng serve`. La aplicación queda en `http://localhost:4200/` y
-se recarga automáticamente al modificar el código fuente.
-
-## Usuarios de prueba (staff)
+Para apuntar a otro backend, crea `.env.local` con:
 
 ```
-admin@helpdeskai.com     / Admin123!   (rol ADMIN)
-tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
+VITE_API_URL=https://mi-servidor/api
 ```
 
-## Build de producción
+## Estructura
 
-```bash
-npm run build
-```
-
-Genera los artefactos optimizados en `dist/helpdesk-ai-frontend/`.
-
-## Notas
-
-- La URL de la API está configurada en `src/environments/environment.ts`
-  (desarrollo, apunta a `http://localhost:8080/api`) y
-  `environment.production.ts` (producción, usa una ruta relativa `/api` —
-  pensada para un despliegue donde frontend y backend comparten dominio, o
-  hay un proxy reverso configurado).
-- El chat y los adjuntos en tiempo real usan WebSocket (`@stomp/stompjs` +
-  `sockjs-client`) contra `/ws` en el backend — no necesitan configuración
-  adicional si el backend ya está corriendo.
+| Carpeta | Contenido |
+| --- | --- |
+| `src/api` | Cliente HTTP (axios con interceptor `Authorization: Bearer`), servicios por recurso, tipos y WebSocket STOMP |
+| `src/auth` | `AuthContext` (token JWT, rol y email en `localStorage`) y guards de rutas (`RequireAuth`, `RequireAdmin`, `GuestOnly`) |
+| `src/components` | Navbar, logo, badges/KPIs y el chat en vivo compartido |
+| `src/pages` | Landing, login, crear ticket, seguimiento, bandeja, detalle, dashboard y equipo |
+| `src/styles` | Tema Bootstrap y estilos de la app |

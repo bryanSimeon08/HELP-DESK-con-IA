@@ -1,0 +1,385 @@
+// ==========================================================================
+// SmartHelp — Design tokens y theming de Bootstrap
+// ==========================================================================
+@use "sass:color";
+@use "bootstrap/scss/bootstrap" with (
+  $primary: #1b6fc4,
+  $secondary: #64748b,
+  $success: #16a34a,
+  $danger: #dc2626,
+  $warning: #f59e0b,
+  $info: #0ea5e9,
+  $light: #f6f7fb,
+  $dark: #0f2942,
+  $body-bg: #f6f7fb,
+  $body-color: #1e293b,
+  $font-family-base: ("Inter", system-ui, -apple-system, "Segoe UI", sans-serif),
+  $font-family-sans-serif: ("Inter", system-ui, -apple-system, "Segoe UI", sans-serif),
+  $border-radius: 0.65rem,
+  $border-radius-lg: 1rem,
+  $border-radius-sm: 0.45rem,
+  $box-shadow-sm: 0 1px 3px rgba(30, 41, 59, 0.06),
+  $box-shadow: 0 6px 20px rgba(30, 41, 59, 0.08),
+  $navbar-dark-color: rgba(255, 255, 255, 0.85),
+  $navbar-dark-hover-color: #ffffff
+);
+
+// --------------------------------------------------------------------------
+// Design tokens (variables CSS reales, usables en cualquier componente)
+// --------------------------------------------------------------------------
+:root {
+  --sh-primary: #1b6fc4;
+  --sh-primary-dark: #0f4c87;
+  --sh-primary-light: #e8f1fb;
+  --sh-accent: #0ea5e9;
+  --sh-ink: #1e293b;
+  --sh-muted: #64748b;
+  --sh-bg: #f6f7fb;
+  --sh-surface: #ffffff;
+  --sh-border: #e2e8f0;
+  --sh-font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+// --------------------------------------------------------------------------
+// Base
+// --------------------------------------------------------------------------
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--sh-bg);
+  // Textura sutil de puntos en toda la app (no solo en el hero), para que el
+  // fondo detrás de tarjetas/secciones no se vea plano.
+  background-image: radial-gradient(rgba(15, 41, 66, 0.09) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.brand-font {
+  font-family: var(--sh-font-display);
+  letter-spacing: -0.01em;
+}
+
+a {
+  text-decoration: none;
+}
+
+// --------------------------------------------------------------------------
+// Utilidades de marca
+// --------------------------------------------------------------------------
+.sh-gradient {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 90% at 15% 0%, rgba(255, 255, 255, 0.18), transparent 60%),
+    radial-gradient(50% 70% at 100% 100%, rgba(56, 189, 248, 0.35), transparent 60%),
+    linear-gradient(135deg, #2c86dd 0%, #1b6fc4 55%, #0a3866 100%);
+}
+
+// Textura de puntos sutil, como Intercom/Zendesk usan sobre el hero.
+.sh-gradient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.sh-card {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: 0 1px 2px rgba(30, 41, 59, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.sh-card-hover:hover {
+  box-shadow: 0 16px 40px -12px rgba(27, 111, 196, 0.25);
+  transform: translateY(-2px);
+}
+
+// --------------------------------------------------------------------------
+// Gráfico de dona (CSS puro, vía conic-gradient) — usado en el dashboard
+// --------------------------------------------------------------------------
+.sh-donut {
+  --sh-donut-value: 0;
+  --sh-donut-color: var(--sh-primary);
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(
+    var(--sh-donut-color) calc(var(--sh-donut-value) * 1%),
+    var(--sh-bg) 0
+  );
+  position: relative;
+}
+
+.sh-donut::before {
+  content: "";
+  position: absolute;
+  inset: 0.85rem;
+  border-radius: 50%;
+  background: var(--sh-surface);
+}
+
+.sh-donut-label {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.sh-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  background: var(--sh-primary-light);
+  color: var(--sh-primary);
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.text-primary-dark {
+  color: var(--sh-primary-dark) !important;
+}
+
+.btn-primary {
+  --bs-btn-hover-bg: #{color.adjust(#1b6fc4, $lightness: -8%)};
+  --bs-btn-active-bg: #{color.adjust(#1b6fc4, $lightness: -12%)};
+  font-weight: 600;
+}
+
+.navbar-brand {
+  font-family: var(--sh-font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.form-label {
+  font-weight: 500;
+  color: var(--sh-ink);
+  font-size: 0.9rem;
+}
+
+.card,
+.sh-card {
+  transition: box-shadow 0.15s ease;
+}
+
+::selection {
+  background: var(--sh-primary-light);
+  color: var(--sh-primary-dark);
+}
+
+// --------------------------------------------------------------------------
+// Chips y badges de estado/prioridad (compartidos entre bandeja y detalle)
+// --------------------------------------------------------------------------
+.sh-badge-estado {
+  font-size: 0.75rem;
+  padding: 0.4em 0.75em;
+  border-radius: 2rem;
+  font-weight: 600;
+}
+.sh-badge-nuevo {
+  background: #e2e8f0;
+  color: #334155;
+}
+.sh-badge-progreso {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.sh-badge-resuelto {
+  background: #dcfce7;
+  color: #15803d;
+}
+.sh-badge-cerrado {
+  background: #1e293b;
+  color: #fff;
+}
+
+.sh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--sh-bg);
+  color: var(--sh-muted);
+}
+.sh-chip-baja {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.sh-chip-media {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.sh-chip-alta {
+  background: #fef3c7;
+  color: #b45309;
+}
+.sh-chip-critica {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+// --------------------------------------------------------------------------
+// Tarjetas KPI (compartidas entre bandeja y dashboard)
+// --------------------------------------------------------------------------
+.sh-kpi {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--bs-border-radius-lg);
+  padding: 1rem 1.1rem;
+  height: 100%;
+}
+
+.sh-kpi-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.sh-kpi-value {
+  font-family: var(--sh-font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--sh-ink);
+}
+
+.sh-kpi-label {
+  font-size: 0.78rem;
+  color: var(--sh-muted);
+}
+
+// ---------- Chat en vivo (bandeja/detalle de ticket y seguimiento público) ----------
+
+.sh-chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 26rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.sh-chat-msg {
+  max-width: 80%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.sh-chat-msg-solicitante {
+  align-self: flex-start;
+  background: var(--sh-bg);
+  border-bottom-left-radius: 0.2rem;
+}
+
+.sh-chat-msg-tecnico {
+  align-self: flex-end;
+  background: var(--sh-primary);
+  color: #fff;
+  border-bottom-right-radius: 0.2rem;
+}
+
+.sh-chat-msg-ia {
+  align-self: flex-start;
+  background: #f0e9ff;
+  border: 1px solid #ddc9ff;
+  border-bottom-left-radius: 0.2rem;
+}
+
+.sh-chat-msg-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.75;
+  margin-bottom: 0.15rem;
+}
+
+// ---------- Adjuntos ----------
+
+.sh-adjunto-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 12rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--sh-bg);
+  border: 1px solid var(--sh-border);
+  font-size: 0.8rem;
+  color: var(--sh-ink);
+
+  img {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: cover;
+    border-radius: 0.3rem;
+  }
+
+  i {
+    color: var(--sh-primary);
+  }
+}
+
+// ---------- Calificación de satisfacción (estrellas) ----------
+
+.sh-estrellas {
+  font-size: 1.6rem;
+  color: #f59e0b;
+  display: flex;
+  gap: 0.25rem;
+  justify-content: center;
+
+  i {
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  i:hover {
+    transform: scale(1.15);
+  }
+}
+
+.sh-estrellas-fijas i {
+  cursor: default;
+}
+.sh-estrellas-fijas i:hover {
+  transform: none;
+}
