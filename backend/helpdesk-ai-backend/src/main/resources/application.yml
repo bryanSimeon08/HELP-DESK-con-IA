@@ -40,9 +40,18 @@ server:
   port: ${PORT:8080}
 
 app:
+  tickets:
+    # Tickets RESUELTOS sin actividad durante estos días se cierran solos (todas las noches a las 3:00).
+    dias-cierre-automatico: 7
+    cron-cierre-automatico: "0 0 3 * * *"
+
   jwt:
-    secret: ${JWT_SECRET:CAMBIAR_ESTE_SECRETO_EN_PRODUCCION_MIN_32_CHARS}
-    expiration-ms: 86400000 # 24 horas
+    # Clave HS256 en Base64 (mínimo 256 bits = 32 bytes). El valor por defecto es SOLO para
+    # desarrollo local: en producción se define la variable de entorno JWT_SECRET.
+    # Generar una nueva:  openssl rand -base64 32
+    secret: ${JWT_SECRET:Nequ/nGz8W1DXlQOFNNGDt8+E6Ghw86R6oxfpcdGFQI=}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}            # access token: 15 minutos
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}  # refresh token: 7 días
 
   ia:
     gemini-api-key: ${GEMINI_API_KEY:}

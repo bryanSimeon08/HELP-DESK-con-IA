@@ -16,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -53,6 +54,24 @@ public class TicketController {
         return ticketService.listarTodos().stream()
                 .map(TicketResponse::desde)
                 .toList();
+    }
+
+    // Filtros opcionales: /api/tickets/buscar?estado=NUEVO&prioridad=ALTA&texto=impresora
+    @GetMapping("/buscar")
+    public List<TicketResponse> buscar(@RequestParam(required = false) EstadoTicket estado,
+                                       @RequestParam(required = false) PrioridadTicket prioridad,
+                                       @RequestParam(required = false) String texto) {
+        return ticketService.buscar(estado, prioridad, texto).stream()
+                .map(TicketResponse::desde)
+                .toList();
+    }
+
+    // Mantenimiento: cierra en bloque los tickets resueltos sin actividad en N días.
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/cerrar-resueltos")
+    public Map<String, Object> cerrarResueltos(@RequestParam(defaultValue = "7") int dias, Authentication authentication) {
+        int cerrados = ticketService.cerrarResueltosInactivos(dias, usuarioActual(authentication));
+        return Map.of("ticketsCerrados", cerrados, "dias", dias);
     }
 
     @GetMapping("/{id}")

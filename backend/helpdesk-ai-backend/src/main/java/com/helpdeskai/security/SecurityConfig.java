@@ -3,6 +3,7 @@ package com.helpdeskai.security;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -28,6 +29,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final CustomUserDetailsService userDetailsService;
+    private final RespuestasSeguridad respuestasSeguridad;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -35,19 +37,39 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Las reglas se evalúan de arriba hacia abajo y gana la PRIMERA que coincide:
+                // primero lo más específico, al final anyRequest() como regla de respaldo.
+                // Los endpoints sensibles además llevan @PreAuthorize en el controlador
+                // (seguridad por RUTA aquí + seguridad por MÉTODO allá).
                 .authorizeHttpRequests(auth -> auth
-                        // Público: crear ticket como invitado, seguimiento por código, login, docs
+                        // ---------- Público (sin login) ----------
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/tickets/seguimiento/**").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/tickets").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/categorias").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/tickets").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/categorias/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // WebSocket: el solicitante (sin login) también debe poder conectarse al chat en vivo
                         .requestMatchers("/ws/**").permitAll()
-                        // Dashboard e indicadores: solo administradores
+
+                        // ---------- Solo ADMIN ----------
                         .requestMatchers("/api/dashboard/**").hasRole("ADMIN")
-                        // El resto (bandeja, cambiar estado, comentar, etc.) requiere JWT de staff
+                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/categorias").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/categorias/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/categorias/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/tickets/*/asignar").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/tickets/cerrar-resueltos").hasRole("ADMIN")
+
+                        // ---------- ADMIN o TÉCNICO ----------
+                        .requestMatchers("/api/tickets/**").hasAnyRole("ADMIN", "TECNICO")
+
                         .anyRequest().authenticated()
+                )
+                // Sin esto, Spring responde 403 también cuando NO hay token. Así queda:
+                // 401 = no autenticado, 403 = autenticado pero sin el rol necesario.
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(respuestasSeguridad.noAutenticado())
+                        .accessDeniedHandler(respuestasSeguridad.accesoDenegado())
                 )
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -75,7 +97,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // En desarrollo: Angular corre en localhost:4200. Ajustar en producción.
+        // En desarrollo: el frontend React (Vite) corre en localhost:4200. Ajustar en producción.
         configuration.setAllowedOrigins(List.of("http://localhost:4200"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));

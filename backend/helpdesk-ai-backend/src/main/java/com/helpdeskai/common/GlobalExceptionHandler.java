@@ -1,5 +1,6 @@
 package com.helpdeskai.common;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -28,6 +29,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Object> handleBadCredentials(BadCredentialsException ex) {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
+    // Ej.: borrar un registro que otra tabla todavía referencia (clave foránea).
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Object> handleIntegridad(DataIntegrityViolationException ex) {
+        return build(HttpStatus.CONFLICT, "La operación viola una restricción de la base de datos (el registro está en uso o duplicado).");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

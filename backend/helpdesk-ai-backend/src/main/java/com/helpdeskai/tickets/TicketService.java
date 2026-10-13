@@ -18,6 +18,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -69,38 +70,56 @@ public class TicketService {
         return ticket;
     }
 
+    // Las lecturas usan consultas JPQL con JOIN FETCH: categoría y técnico llegan
+    // en la misma consulta (open-in-view está desactivado, así que no se pueden
+    // cargar de forma lazy después de cerrar la transacción).
+
     @Transactional(readOnly = true)
     public Ticket buscarPorCodigoSeguimiento(UUID codigo) {
-        Ticket ticket = ticketRepository.findByCodigoSeguimiento(codigo)
+        return ticketRepository.buscarPorCodigoConRelaciones(codigo)
                 .orElseThrow(() -> new ResourceNotFoundException("Código de seguimiento no válido"));
-        inicializarRelacionesLazy(ticket);
-        return ticket;
     }
 
     @Transactional(readOnly = true)
     public List<Ticket> listarTodos() {
-        List<Ticket> tickets = ticketRepository.findAll();
-        tickets.forEach(this::inicializarRelacionesLazy);
-        return tickets;
+        return ticketRepository.listarConRelaciones();
     }
 
     @Transactional(readOnly = true)
     public Ticket buscarPorId(Long id) {
-        Ticket ticket = ticketRepository.findById(id)
+        return ticketRepository.buscarPorIdConRelaciones(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket no encontrado"));
-        inicializarRelacionesLazy(ticket);
-        return ticket;
     }
 
-    // Fuerza la carga de las relaciones lazy mientras la sesión de Hibernate
-    // sigue abierta (open-in-view está desactivado a propósito).
-    private void inicializarRelacionesLazy(Ticket ticket) {
-        if (ticket.getCategoria() != null) {
-            ticket.getCategoria().getNombre();
+    @Transactional(readOnly = true)
+    public List<Ticket> buscar(EstadoTicket estado, PrioridadTicket prioridad, String texto) {
+        String patron = "%" + (texto == null ? "" : texto.trim().toLowerCase()) + "%";
+        return ticketRepository.buscar(estado, prioridad, patron);
+    }
+
+    /**
+     * Cierra en bloque los tickets RESUELTOS que no tuvieron actividad en los últimos
+     * {@code dias} días. Todo ocurre en UNA transacción: el UPDATE masivo y el registro
+     * en el historial se confirman juntos, o se revierten juntos si algo falla.
+     *
+     * @return cantidad de tickets cerrados
+     */
+    @Transactional
+    public int cerrarResueltosInactivos(int dias, Usuario quienCierra) {
+        if (dias < 1) {
+            throw new BusinessException("La cantidad de días debe ser al menos 1");
         }
-        if (ticket.getAsignadoA() != null) {
-            ticket.getAsignadoA().getNombre();
+
+        OffsetDateTime ahora = OffsetDateTime.now();
+        List<Ticket> aCerrar = ticketRepository.buscarResueltosAntesDe(EstadoTicket.RESUELTO, ahora.minusDays(dias));
+        if (aCerrar.isEmpty()) {
+            return 0;
         }
+
+        aCerrar.forEach(t -> registrarHistorial(t, EstadoTicket.RESUELTO.name(), EstadoTicket.CERRADO.name(), quienCierra));
+
+        List<Long> ids = aCerrar.stream().map(Ticket::getId).toList();
+        return ticketRepository.cerrarTickets(ids, EstadoTicket.CERRADO, ahora);
     }
 
     @Transactional

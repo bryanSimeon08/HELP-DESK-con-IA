@@ -2,109 +2,90 @@ package com.helpdeskai.dashboard;
 
 import com.helpdeskai.dashboard.dto.ConteoDto;
 import com.helpdeskai.dashboard.dto.DashboardResumen;
-import com.helpdeskai.ia.AnalisisIA;
 import com.helpdeskai.ia.AnalisisIARepository;
 import com.helpdeskai.ia.FeedbackTecnico;
 import com.helpdeskai.tickets.EstadoTicket;
-import com.helpdeskai.tickets.Ticket;
 import com.helpdeskai.tickets.TicketRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.util.Comparator;
+import java.time.OffsetDateTime;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
+/**
+ * Indicadores del dashboard. Cada número sale de una consulta JPQL agregada
+ * (COUNT, AVG, GROUP BY) definida en los repositorios: la base de datos hace el
+ * cálculo y solo viajan los resultados, no todos los tickets.
+ */
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
+
+    private static final List<EstadoTicket> ABIERTOS = List.of(EstadoTicket.NUEVO, EstadoTicket.EN_PROGRESO);
+    private static final List<EstadoTicket> TERMINADOS = List.of(EstadoTicket.RESUELTO, EstadoTicket.CERRADO);
 
     private final TicketRepository ticketRepository;
     private final AnalisisIARepository analisisIARepository;
 
     @Transactional(readOnly = true)
     public DashboardResumen resumen() {
-        List<Ticket> tickets = ticketRepository.findAll();
-        List<AnalisisIA> analisis = analisisIARepository.findAll();
+        long abiertos = ticketRepository.contarPorEstados(ABIERTOS);
+        long resueltos = ticketRepository.contarPorEstados(TERMINADOS);
 
-        long abiertos = tickets.stream()
-                .filter(t -> t.getEstado() == EstadoTicket.NUEVO || t.getEstado() == EstadoTicket.EN_PROGRESO)
-                .count();
-        long resueltos = tickets.stream()
-                .filter(t -> t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO)
-                .count();
-        long sinAsignar = tickets.stream()
-                .filter(t -> t.getAsignadoA() == null && t.getEstado() != EstadoTicket.CERRADO)
-                .count();
+        Double promedio = ticketRepository.promedioCalificacion();
+        Double calificacionPromedio = promedio == null ? null : redondear(promedio);
 
-        java.time.OffsetDateTime ahora = java.time.OffsetDateTime.now();
-        long vencidos = tickets.stream()
-                .filter(t -> t.getEstado() != EstadoTicket.RESUELTO && t.getEstado() != EstadoTicket.CERRADO)
-                .filter(t -> t.getSlaVencimiento() != null && t.getSlaVencimiento().isBefore(ahora))
-                .count();
-
-        List<Integer> calificaciones = tickets.stream()
-                .map(Ticket::getCalificacionSatisfaccion)
-                .filter(c -> c != null)
-                .toList();
-        Double calificacionPromedio = calificaciones.isEmpty()
-                ? null
-                : Math.round(calificaciones.stream().mapToInt(Integer::intValue).average().orElse(0) * 10) / 10.0;
-
-        double tiempoPromedio = tickets.stream()
-                .filter(t -> (t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO)
-                        && t.getFechaCreacion() != null && t.getFechaActualizacion() != null)
-                .mapToLong(t -> Duration.between(t.getFechaCreacion(), t.getFechaActualizacion()).toMinutes())
-                .average()
-                .orElse(0) / 60.0;
-
-        List<ConteoDto> porEstado = contarPor(tickets, t -> t.getEstado().name());
-        List<ConteoDto> porPrioridad = contarPor(tickets, t -> t.getPrioridad().name());
-        List<ConteoDto> porCategoria = contarPor(
-                tickets.stream().filter(t -> t.getCategoria() != null).toList(),
-                t -> t.getCategoria().getNombre()
-        );
-        List<ConteoDto> cargaPorTecnico = contarPor(
-                tickets.stream().filter(t -> t.getAsignadoA() != null).toList(),
-                t -> t.getAsignadoA().getNombre()
-        );
-
-        long aceptados = analisis.stream().filter(a -> a.getFeedbackTecnico() == FeedbackTecnico.ACEPTADO).count();
-        long corregidos = analisis.stream().filter(a -> a.getFeedbackTecnico() == FeedbackTecnico.CORREGIDO).count();
-        long pendientes = analisis.stream().filter(a -> a.getFeedbackTecnico() == FeedbackTecnico.PENDIENTE).count();
+        Map<FeedbackTecnico, Long> feedback = new EnumMap<>(FeedbackTecnico.class);
+        for (Object[] fila : analisisIARepository.contarPorFeedback()) {
+            feedback.put((FeedbackTecnico) fila[0], (Long) fila[1]);
+        }
+        long aceptados = feedback.getOrDefault(FeedbackTecnico.ACEPTADO, 0L);
+        long corregidos = feedback.getOrDefault(FeedbackTecnico.CORREGIDO, 0L);
+        long pendientes = feedback.getOrDefault(FeedbackTecnico.PENDIENTE, 0L);
         long evaluados = aceptados + corregidos;
         double efectividad = evaluados == 0 ? 0 : (aceptados * 100.0) / evaluados;
 
         return DashboardResumen.builder()
-                .totalTickets(tickets.size())
+                .totalTickets(ticketRepository.count())
                 .ticketsAbiertos(abiertos)
                 .ticketsResueltos(resueltos)
-                .ticketsSinAsignar(sinAsignar)
-                .ticketsVencidos(vencidos)
-                .tiempoPromedioResolucionHoras(Math.round(tiempoPromedio * 10) / 10.0)
+                .ticketsSinAsignar(ticketRepository.contarSinAsignar(EstadoTicket.CERRADO))
+                .ticketsVencidos(ticketRepository.contarVencidos(TERMINADOS, OffsetDateTime.now()))
+                .tiempoPromedioResolucionHoras(redondear(tiempoPromedioResolucionHoras()))
                 .calificacionSatisfaccionPromedio(calificacionPromedio)
-                .totalCalificaciones(calificaciones.size())
-                .porEstado(porEstado)
-                .porPrioridad(porPrioridad)
-                .porCategoria(porCategoria)
-                .cargaPorTecnico(cargaPorTecnico)
+                .totalCalificaciones(ticketRepository.contarCalificaciones())
+                .porEstado(aConteos(ticketRepository.contarAgrupadoPorEstado()))
+                .porPrioridad(aConteos(ticketRepository.contarAgrupadoPorPrioridad()))
+                .porCategoria(aConteos(ticketRepository.contarAgrupadoPorCategoria()))
+                .cargaPorTecnico(aConteos(ticketRepository.contarAgrupadoPorTecnico()))
                 .iaAceptados(aceptados)
                 .iaCorregidos(corregidos)
                 .iaPendientes(pendientes)
-                .iaPorcentajeEfectividad(Math.round(efectividad * 10) / 10.0)
+                .iaPorcentajeEfectividad(redondear(efectividad))
                 .build();
     }
 
-    private List<ConteoDto> contarPor(List<Ticket> tickets, java.util.function.Function<Ticket, String> clasificador) {
-        Map<String, Long> agrupado = tickets.stream()
-                .collect(Collectors.groupingBy(clasificador, Collectors.counting()));
+    // La diferencia entre dos fechas no es portable en JPQL estándar, así que la
+    // consulta solo trae las dos columnas necesarias y el promedio se calcula aquí.
+    private double tiempoPromedioResolucionHoras() {
+        return ticketRepository.fechasDeResolucion(TERMINADOS).stream()
+                .mapToLong(f -> Duration.between((OffsetDateTime) f[0], (OffsetDateTime) f[1]).toMinutes())
+                .average()
+                .orElse(0) / 60.0;
+    }
 
-        return agrupado.entrySet().stream()
-                .map(e -> new ConteoDto(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparingLong(ConteoDto::getCantidad).reversed())
+    /** Convierte filas [etiqueta, Long cantidad] de un GROUP BY en DTOs. */
+    private List<ConteoDto> aConteos(List<Object[]> filas) {
+        return filas.stream()
+                .map(f -> new ConteoDto(String.valueOf(f[0]), (Long) f[1]))
                 .toList();
+    }
+
+    private double redondear(double valor) {
+        return Math.round(valor * 10) / 10.0;
     }
 }

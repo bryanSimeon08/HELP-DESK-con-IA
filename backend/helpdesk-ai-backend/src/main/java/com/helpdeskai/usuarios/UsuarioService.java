@@ -54,8 +54,6 @@ public class UsuarioService {
     }
 
     private long contarTicketsActivos(Usuario u) {
-        return ticketRepository.findByAsignadoAId(u.getId()).stream()
-                .filter(t -> t.getEstado() != EstadoTicket.RESUELTO && t.getEstado() != EstadoTicket.CERRADO)
-                .count();
+        return ticketRepository.contarActivosDeTecnico(u.getId(), List.of(EstadoTicket.RESUELTO, EstadoTicket.CERRADO));
     }
 }
