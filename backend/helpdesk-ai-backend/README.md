@@ -61,7 +61,30 @@ cadena de seguridad completa (401/403, token alterado/vencido, refresh token).
 Para probar a mano en **Postman**: importar `docs/SmartHelp.postman_collection.json` y usar
 *Run collection* (los requests guardan el token en variables y validan el código HTTP esperado).
 
-## Levantar el proyecto con Supabase (PowerShell)
+## Levantar el proyecto con Supabase (forma recomendada)
+
+1. Crea el archivo `backend/helpdesk-ai-backend/.env` (está en `.gitignore`, **nunca se sube**):
+
+   ```
+   DB_PASSWORD=contraseña-de-la-base-de-supabase
+   GEMINI_API_KEY=tu-api-key-de-google-ai-studio
+   SUPABASE_URL=https://jqpxcdcrwxduzwdhqfjh.supabase.co
+   SUPABASE_SERVICE_KEY=secret-key-de-supabase
+   MAIL_USERNAME=correo@gmail.com
+   MAIL_PASSWORD=contraseña-de-aplicacion-de-gmail
+   ```
+
+   Solo `DB_PASSWORD` es obligatoria (si falta, el script la toma de `CONTRA BD SUPA.txt`).
+   Sin `GEMINI_API_KEY` la IA no clasifica ni responde en el chat (Google responde 403 y la
+   API devuelve 502 "El servicio externo no está disponible").
+
+2. Ejecuta el script, que carga el `.env` y muestra qué claves están configuradas (sin mostrar sus valores):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File backend\helpdesk-ai-backend\levantar-backend.ps1
+   ```
+
+## Levantar el proyecto con Supabase manualmente (PowerShell)
 
 ```powershell
 $env:DB_PASSWORD = "TU_PASSWORD_AQUI"

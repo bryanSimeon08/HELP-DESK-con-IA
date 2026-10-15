@@ -43,6 +43,9 @@ public class SecurityConfig {
                 // (seguridad por RUTA aquí + seguridad por MÉTODO allá).
                 .authorizeHttpRequests(auth -> auth
                         // ---------- Público (sin login) ----------
+                        // Página interna de errores de Spring: si no es pública, cualquier
+                        // excepción no controlada terminaría disfrazada de 401.
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/tickets/seguimiento/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tickets").permitAll()
