@@ -13,6 +13,8 @@ if (Test-Path $envFile) {
     Get-Content $envFile | Where-Object { $_ -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$' } | ForEach-Object {
         Set-Item -Path ('env:' + $Matches[1]) -Value $Matches[2]
     }
+    # Google muestra la contraseña de aplicación como "abcd efgh ijkl mnop": se usa sin espacios.
+    if ($env:MAIL_PASSWORD) { $env:MAIL_PASSWORD = $env:MAIL_PASSWORD -replace '\s', '' }
 } else {
     Write-Warning "No existe ${envFile} - la IA, los adjuntos y los correos quedaran deshabilitados."
 }
