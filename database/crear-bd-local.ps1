@@ -82,6 +82,7 @@ try {
     } else {
         Invoke-SqlFile (Join-Path $PSScriptRoot 'schema.sql')
         Invoke-SqlFile (Join-Path $PSScriptRoot 'usuarios-prueba.sql')
+        Invoke-Migraciones $psql $Servidor $Puerto $BaseDatos $Usuario $claveApp
         Write-Host 'Esquema cargado. Usuarios de prueba: admin@helpdeskai.com / Admin123!  y  tecnico@helpdeskai.com / Tecnico123!'
     }
 } finally {

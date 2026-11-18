@@ -154,6 +154,9 @@ create table sla_config (
     unique (categoria_id, prioridad)
 );
 
+-- (historial_asignaciones se crea en database/migraciones/001-historial-asignaciones.sql,
+--  que crear-bd-local.ps1 aplica después de este archivo)
+
 -- Valores por defecto (categoria_id = null → aplica a cualquier categoría).
 -- Si se agrega una fila específica por categoría, esa tiene prioridad sobre esta.
 insert into sla_config (categoria_id, prioridad, tiempo_respuesta_horas, tiempo_resolucion_horas) values

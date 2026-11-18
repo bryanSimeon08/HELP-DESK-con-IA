@@ -21,7 +21,7 @@ public final class CanalesTicket {
      * interpretaría como "suscribirme a TODOS los canales".
      */
     static final Pattern SUSCRIPCION_PERMITIDA = Pattern.compile(
-            "^/topic/seguimiento/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/adjuntos)?$");
+            "^/topic/seguimiento/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/adjuntos|/ticket)?$");
 
     private CanalesTicket() {
     }
@@ -34,5 +34,10 @@ public final class CanalesTicket {
     /** Archivos nuevos adjuntados al ticket. */
     public static String adjuntos(UUID codigoSeguimiento) {
         return PREFIJO + codigoSeguimiento + "/adjuntos";
+    }
+
+    /** El ticket cambió (estado, técnico, prioridad, SLA, calificación): se envía completo. */
+    public static String ticket(UUID codigoSeguimiento) {
+        return PREFIJO + codigoSeguimiento + "/ticket";
     }
 }

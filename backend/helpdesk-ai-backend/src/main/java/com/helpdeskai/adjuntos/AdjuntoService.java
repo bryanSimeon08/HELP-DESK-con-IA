@@ -3,11 +3,10 @@ package com.helpdeskai.adjuntos;
 import com.helpdeskai.adjuntos.dto.AdjuntoResponse;
 import com.helpdeskai.common.BusinessException;
 import com.helpdeskai.common.ResourceNotFoundException;
-import com.helpdeskai.config.CanalesTicket;
+import com.helpdeskai.config.TransmisorEnVivo;
 import com.helpdeskai.tickets.Ticket;
 import com.helpdeskai.tickets.TicketRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,7 +24,7 @@ public class AdjuntoService {
     private final AdjuntoRepository adjuntoRepository;
     private final TicketRepository ticketRepository;
     private final AlmacenamientoArchivosService almacenamiento;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final TransmisorEnVivo transmisor;
 
     @Transactional(readOnly = true)
     public List<AdjuntoResponse> listarPorTicket(Long ticketId) {
@@ -85,11 +84,9 @@ public class AdjuntoService {
 
         AdjuntoResponse response = respuesta(adjunto);
 
-        // Igual que con los comentarios: se transmite en vivo para que el otro
-        // lado (técnico o solicitante) vea el archivo aparecer sin recargar.
-        if (ticket.getCodigoSeguimiento() != null) {
-            messagingTemplate.convertAndSend(CanalesTicket.adjuntos(ticket.getCodigoSeguimiento()), response);
-        }
+        // Igual que con los comentarios: se transmite en vivo (al confirmar la transacción)
+        // para que el otro lado (técnico o solicitante) vea el archivo aparecer sin recargar.
+        transmisor.adjunto(ticket.getCodigoSeguimiento(), response);
 
         return response;
     }

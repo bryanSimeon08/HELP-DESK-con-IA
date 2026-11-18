@@ -1,6 +1,5 @@
 package com.helpdeskai.ia;
 
-import com.helpdeskai.comentarios.AutorTipo;
 import com.helpdeskai.comentarios.ChatService;
 import com.helpdeskai.comentarios.Comentario;
 import com.helpdeskai.comentarios.ComentarioRepository;
@@ -11,8 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -24,6 +21,10 @@ import java.util.List;
  * (PUT /tickets/{id}/tomar o /asignar), este listener deja de intervenir —
  * el técnico revisa el historial y decide si la IA ya resolvió el caso o si
  * hace falta seguir.
+ *
+ * Sin @Transactional a propósito: las lecturas y la escritura final usan cada una su
+ * propia transacción corta, y la llamada a Gemini (que puede tardar) va en medio sin
+ * ocupar una conexión de la base.
  */
 @Component
 @RequiredArgsConstructor
@@ -38,7 +39,6 @@ public class ChatIaListener {
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void alRecibirMensaje(NuevoMensajeEvent evento) {
         try {
             Ticket ticket = ticketRepository.findById(evento.ticketId()).orElseThrow();
@@ -53,7 +53,14 @@ public class ChatIaListener {
                     .toList();
 
             String respuesta = geminiClient.responderChat(ticket.getTitulo(), ticket.getDescripcion(), historial);
-            chatService.agregarComentarioIa(ticket.getId(), respuesta);
+
+            // Si un técnico tomó el ticket mientras la IA pensaba, la IA ya no responde.
+            boolean sigueSinTecnico = ticketRepository.findById(ticket.getId())
+                    .map(t -> t.getAsignadoA() == null)
+                    .orElse(false);
+            if (sigueSinTecnico) {
+                chatService.agregarComentarioIa(ticket.getId(), respuesta);
+            }
         } catch (Exception e) {
             log.warn("La IA no pudo responder en el chat del ticket {}", evento.ticketId(), e);
         }

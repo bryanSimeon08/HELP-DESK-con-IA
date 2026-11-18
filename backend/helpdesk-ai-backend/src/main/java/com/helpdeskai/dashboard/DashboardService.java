@@ -69,10 +69,12 @@ public class DashboardService {
                 .build();
     }
 
-    // La diferencia entre dos fechas no es portable en JPQL estándar, así que la
-    // consulta solo trae las dos columnas necesarias y el promedio se calcula aquí.
+    // Desde que se creó el ticket hasta la primera vez que se resolvió (o cerró), según el
+    // historial. La diferencia entre dos fechas no es portable en JPQL estándar, así que la
+    // consulta solo trae las dos fechas y el promedio se calcula aquí.
     private double tiempoPromedioResolucionHoras() {
-        return ticketRepository.fechasDeResolucion(TERMINADOS).stream()
+        List<String> nombresTerminados = TERMINADOS.stream().map(EstadoTicket::name).toList();
+        return ticketRepository.fechasDeResolucion(TERMINADOS, nombresTerminados).stream()
                 .mapToLong(f -> Duration.between((OffsetDateTime) f[0], (OffsetDateTime) f[1]).toMinutes())
                 .average()
                 .orElse(0) / 60.0;

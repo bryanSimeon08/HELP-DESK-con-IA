@@ -1,7 +1,7 @@
 import { Client, type IMessage, type StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { API_URL } from './http';
-import type { Adjunto, Comentario } from './types';
+import type { Adjunto, Comentario, Ticket } from './types';
 
 /**
  * Conexión STOMP/SockJS compartida a /ws. Cada ticket se suscribe a sus
@@ -73,6 +73,9 @@ export const chatSocket = {
     suscribirA<Comentario>(`/topic/seguimiento/${codigoSeguimiento}`, alRecibir),
   suscribirAdjuntos: (codigoSeguimiento: string, alRecibir: (adjunto: Adjunto) => void) =>
     suscribirA<Adjunto>(`/topic/seguimiento/${codigoSeguimiento}/adjuntos`, alRecibir),
+  /** El ticket completo cada vez que cambia su estado, técnico, prioridad, SLA o calificación. */
+  suscribirTicket: (codigoSeguimiento: string, alRecibir: (ticket: Ticket) => void) =>
+    suscribirA<Ticket>(`/topic/seguimiento/${codigoSeguimiento}/ticket`, alRecibir),
 
   /** Avisa cada vez que la conexión se establece (true) o se corta (false). Devuelve cómo dejar de escuchar. */
   alCambiarConexion: (oyente: (conectado: boolean) => void): (() => void) => {

@@ -66,10 +66,25 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @Query("SELECT COUNT(t) FROM Ticket t WHERE t.calificacionSatisfaccion IS NOT NULL")
     long contarCalificaciones();
 
-    // Solo las dos fechas (no la entidad completa) de los tickets resueltos/cerrados.
-    @Query("SELECT t.fechaCreacion, t.fechaActualizacion FROM Ticket t " +
-           "WHERE t.estado IN :estados AND t.fechaCreacion IS NOT NULL AND t.fechaActualizacion IS NOT NULL")
-    List<Object[]> fechasDeResolucion(@Param("estados") Collection<EstadoTicket> estados);
+    // Para cada ticket terminado: cuándo se creó y la PRIMERA vez que pasó a RESUELTO o CERRADO,
+    // según el historial de estados. No se usa fechaActualizacion porque cambia con cualquier
+    // edición posterior (p. ej. el cierre automático días después) e inflaría el promedio.
+    @Query("SELECT t.fechaCreacion, MIN(h.fecha) FROM HistorialEstado h JOIN h.ticket t " +
+           "WHERE t.estado IN :estados AND h.estadoNuevo IN :nombresTerminados " +
+           "AND t.fechaCreacion IS NOT NULL AND h.fecha IS NOT NULL " +
+           "GROUP BY t.id, t.fechaCreacion")
+    List<Object[]> fechasDeResolucion(@Param("estados") Collection<EstadoTicket> estados,
+                                      @Param("nombresTerminados") Collection<String> nombresTerminados);
+
+    // La calificación del solicitante no es "actividad" del ticket: se guarda con un UPDATE
+    // directo que no pasa por @PreUpdate, así no cambia fechaActualizacion (de la que depende
+    // el cierre automático de tickets resueltos).
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Ticket t SET t.calificacionSatisfaccion = :calificacion, t.comentarioSatisfaccion = :comentario " +
+           "WHERE t.id = :id")
+    int guardarCalificacion(@Param("id") Long id,
+                            @Param("calificacion") int calificacion,
+                            @Param("comentario") String comentario);
 
     @Query("SELECT t.estado, COUNT(t) FROM Ticket t GROUP BY t.estado ORDER BY COUNT(t) DESC")
     List<Object[]> contarAgrupadoPorEstado();

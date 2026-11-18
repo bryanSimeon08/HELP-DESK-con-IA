@@ -16,8 +16,18 @@ export default function Seguimiento() {
   const [enviando, setEnviando] = useState(false);
   const [subiendoArchivo, setSubiendoArchivo] = useState(false);
 
-  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null, (codigoTicket) =>
-    Promise.all([ticketApi.listarComentariosPublico(codigoTicket), adjuntoApi.listarPorCodigo(codigoTicket)])
+  // Chat, adjuntos y estado del ticket en vivo (si el técnico lo resuelve, aquí se ve al instante).
+  const vivo = useTicketEnVivo(
+    ticket?.codigoSeguimiento ?? null,
+    async (codigoTicket) => {
+      const [actual, comentarios, adjuntos] = await Promise.all([
+        ticketApi.seguimiento(codigoTicket),
+        ticketApi.listarComentariosPublico(codigoTicket),
+        adjuntoApi.listarPorCodigo(codigoTicket),
+      ]);
+      return { ticket: actual, comentarios, adjuntos };
+    },
+    setTicket
   );
 
   const buscar = async (codigoBuscado: string) => {

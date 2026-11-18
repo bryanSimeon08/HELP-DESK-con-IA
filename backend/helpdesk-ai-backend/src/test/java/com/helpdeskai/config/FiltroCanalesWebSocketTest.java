@@ -30,9 +30,16 @@ class FiltroCanalesWebSocketTest {
     }
 
     @Test
-    void permiteSuscribirseAlChatYAdjuntosConElCodigoExacto() {
+    void permiteSuscribirseAlChatAdjuntosYEstadoConElCodigoExacto() {
         assertNotNull(filtro.preSend(frame(StompCommand.SUBSCRIBE, CanalesTicket.comentarios(codigo)), null));
         assertNotNull(filtro.preSend(frame(StompCommand.SUBSCRIBE, CanalesTicket.adjuntos(codigo)), null));
+        assertNotNull(filtro.preSend(frame(StompCommand.SUBSCRIBE, CanalesTicket.ticket(codigo)), null));
+    }
+
+    @Test
+    void rechazaSubcanalesQueNoExisten() {
+        assertThrows(MessagingException.class,
+                () -> filtro.preSend(frame(StompCommand.SUBSCRIBE, CanalesTicket.comentarios(codigo) + "/otro"), null));
     }
 
     @Test

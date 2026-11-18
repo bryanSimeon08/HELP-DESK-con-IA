@@ -8,17 +8,46 @@ import { AdjuntosLista, ChatInput, ChatThread, useTicketEnVivo } from '../compon
 import { Alerta, EstadoBadge, PrioridadChip } from '../components/TicketBadges';
 import { formatearFecha } from '../utils/fechas';
 
+/** A qué estados se puede pasar desde cada uno (las mismas reglas que valida el backend). */
+const TRANSICIONES: Record<EstadoTicket, EstadoTicket[]> = {
+  NUEVO: ['EN_PROGRESO', 'RESUELTO', 'CERRADO'],
+  EN_PROGRESO: ['RESUELTO', 'CERRADO'],
+  RESUELTO: ['EN_PROGRESO', 'CERRADO'],
+  CERRADO: [],
+};
+
+function etiquetaDestino(actual: EstadoTicket, destino: EstadoTicket): string {
+  if (actual === 'RESUELTO' && destino === 'EN_PROGRESO') return 'Reabrir (en progreso)';
+  return { NUEVO: 'Nuevo', EN_PROGRESO: 'En progreso', RESUELTO: 'Resuelto', CERRADO: 'Cerrado' }[destino];
+}
+
 export default function DetalleTicket() {
   const ticketId = Number(useParams().id);
   const { esAdmin } = useAuth();
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [analisisIa, setAnalisisIa] = useState<AnalisisIa | null>(null);
+
   // El personal lee el historial por los endpoints con JWT (por id); el canal en vivo es el del código.
-  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null, () =>
-    Promise.all([ticketApi.listarComentarios(ticketId), adjuntoApi.listarPorTicket(ticketId)])
+  const vivo = useTicketEnVivo(
+    ticket?.codigoSeguimiento ?? null,
+    async () => {
+      const [actual, comentarios, adjuntos] = await Promise.all([
+        ticketApi.obtener(ticketId),
+        ticketApi.listarComentarios(ticketId),
+        adjuntoApi.listarPorTicket(ticketId),
+      ]);
+      return { ticket: actual, comentarios, adjuntos };
+    },
+    (actualizado) => {
+      setTicket(actualizado);
+      // Si el análisis de la IA terminó mientras se miraba el ticket, se carga ahora.
+      if (!analisisIa) {
+        ticketApi.obtenerAnalisisIa(ticketId).then(setAnalisisIa).catch(() => {});
+      }
+    }
   );
 
-  const [analisisIa, setAnalisisIa] = useState<AnalisisIa | null>(null);
   const [tecnicos, setTecnicos] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
   const [cargandoIa, setCargandoIa] = useState(true);
@@ -32,7 +61,7 @@ export default function DetalleTicket() {
 
   const actualizarTicket = (t: Ticket) => {
     setTicket(t);
-    setNuevoEstado(t.estado === 'NUEVO' ? 'EN_PROGRESO' : t.estado);
+    setNuevoEstado(TRANSICIONES[t.estado][0] ?? t.estado);
   };
 
   const cargar = useCallback(() => {
@@ -111,7 +140,7 @@ export default function DetalleTicket() {
         actualizarTicket(t);
         setMensajeExito('Técnico asignado correctamente.');
       })
-      .catch(() => setError('No se pudo asignar el técnico.'));
+      .catch((err) => setError(mensajeDeError(err, 'No se pudo asignar el técnico.')));
   };
 
   const tomarTicket = () =>
@@ -121,15 +150,24 @@ export default function DetalleTicket() {
         actualizarTicket(t);
         setMensajeExito('Tomaste este ticket. La IA ya no responderá automáticamente.');
       })
-      .catch(() => setError('No se pudo tomar el ticket.'));
+      .catch((err) => setError(mensajeDeError(err, 'No se pudo tomar el ticket.')));
 
-  const requiereSolucion = nuevoEstado === 'RESUELTO' || nuevoEstado === 'CERRADO';
+  // Solo los estados válidos desde el actual. Si el ticket cambió en vivo y la opción elegida
+  // ya no aplica, se usa la primera válida.
+  const permitidos = ticket ? TRANSICIONES[ticket.estado] : [];
+  const estadoElegido: EstadoTicket | undefined = permitidos.includes(nuevoEstado) ? nuevoEstado : permitidos[0];
+  const requiereSolucion = estadoElegido === 'RESUELTO' || estadoElegido === 'CERRADO';
+  const cerrado = ticket?.estado === 'CERRADO';
 
   const cambiarEstado = () => {
+    if (!estadoElegido) return;
     setError(null);
     ticketApi
       // La solución solo se envía si el estado la pide (el backend la guarda en el chat).
-      .cambiarEstado(ticketId, { nuevoEstado, comentarioSolucion: requiereSolucion ? comentarioSolucion || undefined : undefined })
+      .cambiarEstado(ticketId, {
+        nuevoEstado: estadoElegido,
+        comentarioSolucion: requiereSolucion ? comentarioSolucion || undefined : undefined,
+      })
       .then((t) => {
         actualizarTicket(t);
         setComentarioSolucion('');
@@ -200,7 +238,7 @@ export default function DetalleTicket() {
                   vacio="Todavía no hay mensajes en este ticket."
                 />
 
-                {!ticket.tecnicoAsignado && (
+                {!ticket.tecnicoAsignado && !cerrado && (
                   <button className="btn btn-outline-primary btn-sm mb-3" onClick={tomarTicket}>
                     <i className="bi bi-hand-index-thumb me-1"></i>Tomar este ticket
                   </button>
@@ -286,7 +324,7 @@ export default function DetalleTicket() {
                 )}
               </div>
 
-              {esAdmin && (
+              {esAdmin && !cerrado && (
                 <div className="sh-card p-4 mb-3">
                   <h6 className="fw-bold mb-2"><i className="bi bi-person-plus me-1"></i>Asignar técnico</h6>
                   {tecnicos.length === 0 ? (
@@ -307,30 +345,38 @@ export default function DetalleTicket() {
 
               <div className="sh-card p-4">
                 <h6 className="fw-bold mb-2"><i className="bi bi-arrow-repeat me-1"></i>Cambiar estado</h6>
-                <select
-                  className="form-select form-select-sm mb-2"
-                  value={nuevoEstado}
-                  onChange={(e) => setNuevoEstado(e.target.value as EstadoTicket)}
-                >
-                  <option value="EN_PROGRESO">En progreso</option>
-                  <option value="RESUELTO">Resuelto</option>
-                  <option value="CERRADO">Cerrado</option>
-                </select>
+                {cerrado ? (
+                  <p className="text-muted small mb-0">
+                    <i className="bi bi-lock me-1"></i>El ticket está cerrado: ya no se puede cambiar su estado.
+                  </p>
+                ) : (
+                  <>
+                    <select
+                      className="form-select form-select-sm mb-2"
+                      value={estadoElegido}
+                      onChange={(e) => setNuevoEstado(e.target.value as EstadoTicket)}
+                    >
+                      {permitidos.map((estado) => (
+                        <option key={estado} value={estado}>{etiquetaDestino(ticket.estado, estado)}</option>
+                      ))}
+                    </select>
 
-                {requiereSolucion && (
-                  <textarea
-                    className="form-control form-control-sm mb-2"
-                    rows={3}
-                    maxLength={5000}
-                    placeholder="Describe la solución aplicada (obligatorio)"
-                    value={comentarioSolucion}
-                    onChange={(e) => setComentarioSolucion(e.target.value)}
-                  ></textarea>
+                    {requiereSolucion && (
+                      <textarea
+                        className="form-control form-control-sm mb-2"
+                        rows={3}
+                        maxLength={5000}
+                        placeholder="Describe la solución aplicada (obligatorio)"
+                        value={comentarioSolucion}
+                        onChange={(e) => setComentarioSolucion(e.target.value)}
+                      ></textarea>
+                    )}
+
+                    <button className="btn btn-primary btn-sm w-100" onClick={cambiarEstado}>
+                      Actualizar estado
+                    </button>
+                  </>
                 )}
-
-                <button className="btn btn-primary btn-sm w-100" onClick={cambiarEstado}>
-                  Actualizar estado
-                </button>
               </div>
             </div>
           </div>

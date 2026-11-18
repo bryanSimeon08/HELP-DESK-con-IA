@@ -50,6 +50,13 @@ Gmail y la API key de Gemini pídelas a quien administre el proyecto.
    Sin `GEMINI_API_KEY` la IA no clasifica ni responde en el chat (el ticket queda "pendiente de
    análisis"). Sin `MAIL_*` no se envían correos. Todo lo demás funciona igual.
 
+   Si tu base ya existía de antes, aplica los cambios de esquema nuevos (no borra datos y se puede
+   repetir):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File database\aplicar-migraciones.ps1
+   ```
+
 3. Levanta el backend (carga el `.env` y muestra qué claves están configuradas, sin mostrar sus valores):
 
    ```powershell
@@ -137,9 +144,9 @@ tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 | GET | `/api/tickets`, `/api/tickets/{id}` | JWT | Bandeja / detalle de ticket (JPQL con `JOIN FETCH`) |
 | GET | `/api/tickets/buscar?estado=&prioridad=&texto=` | JWT | Búsqueda con filtros opcionales (JPQL con parámetros con nombre) |
 | POST | `/api/tickets/cerrar-resueltos?dias=7` | JWT (ADMIN) | Cierra en bloque los resueltos sin actividad (`@Modifying`). También corre solo cada noche a las 3:00 |
-| PUT | `/api/tickets/{id}/asignar` | JWT (ADMIN) | Asignar técnico |
-| PUT | `/api/tickets/{id}/tomar` | JWT | Autoasignarse el ticket |
-| PUT | `/api/tickets/{id}/estado` | JWT | Cambiar estado (exige `comentarioSolucion` si es RESUELTO/CERRADO) |
+| PUT | `/api/tickets/{id}/asignar` | JWT (ADMIN) | Asignar a un técnico **activo** (no a administradores ni inactivos) |
+| PUT | `/api/tickets/{id}/tomar` | JWT | Autoasignarse un ticket libre (no se le puede quitar a otro técnico) |
+| PUT | `/api/tickets/{id}/estado` | JWT | Cambiar estado (exige `comentarioSolucion` si es RESUELTO/CERRADO; ver reglas abajo) |
 | GET/POST | `/api/tickets/{id}/comentarios` | JWT | Chat del técnico |
 | GET/POST | `/api/tickets/{id}/adjuntos` | JWT | Adjuntar archivos (staff) |
 | GET | `/api/tickets/{id}/analisis-ia` | JWT | Ver la sugerencia de la IA |
@@ -150,7 +157,17 @@ tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 | POST, PUT, DELETE | `/api/categorias(/{id})` | JWT (ADMIN) | CRUD de categorías (DAO con `EntityManager`) |
 | GET | `/api/dashboard/resumen` | JWT (ADMIN) | Indicadores agregados |
 | GET | `/archivos/tickets/{id}/{uuid}.{ext}` | Público (URL imposible de adivinar) | Descargar un adjunto guardado en disco |
-| WS | `/ws` → `/topic/seguimiento/{codigo}(/adjuntos)` | Código de seguimiento | Chat y adjuntos en tiempo real (STOMP/SockJS). Solo se permite suscribirse con un código exacto; los clientes no pueden publicar |
+| WS | `/ws` → `/topic/seguimiento/{codigo}(/adjuntos\|/ticket)` | Código de seguimiento | Chat, adjuntos y estado del ticket en tiempo real (STOMP/SockJS). Solo se permite suscribirse con un código exacto; los clientes no pueden publicar |
+
+**Reglas de estado** (`TicketService`):
+
+- NUEVO → EN_PROGRESO, RESUELTO o CERRADO · EN_PROGRESO → RESUELTO o CERRADO · RESUELTO → EN_PROGRESO
+  (reabrir) o CERRADO · CERRADO es definitivo.
+- Un técnico solo cambia el estado de **sus** tickets; si el ticket está libre, al trabajarlo lo toma
+  (y la IA deja de responder). El administrador puede cambiar cualquiera.
+- Cada cambio de técnico queda en `historial_asignaciones` (quién lo tenía, a quién pasó y quién lo hizo).
+- Los cambios del ticket (estado, técnico, prioridad, SLA, calificación) se envían en vivo por
+  `/topic/seguimiento/{codigo}/ticket`, siempre **después** de confirmar la transacción.
 
 Las rutas públicas que escriben datos (crear ticket, chat y adjuntos del solicitante) tienen un
 **límite por IP** (por defecto 5 tickets, 20 mensajes y 10 adjuntos cada 10 minutos, ver
@@ -190,7 +207,13 @@ cuanto un técnico toma el ticket, la IA se retira automáticamente.
 
 Notas encontradas en la práctica:
 - Los modelos "flash" de Gemini devuelven **503 (alta demanda)** con cierta
-  frecuencia — `GeminiClient` reintenta 3 veces con backoff antes de rendirse.
+  frecuencia — `GeminiClient` reintenta 3 veces con backoff antes de rendirse
+  (también si no responde: 5 s para conectar y 30 s para responder).
+- Las llamadas a Gemini se hacen **fuera de toda transacción**: leer, llamar a la IA
+  y guardar son pasos separados, para no tener conexiones de la base ocupadas
+  mientras la IA responde.
+- La API key viaja en la cabecera `x-goog-api-key` (no en la URL, que aparece en los logs de error).
+- Si Gemini no devuelve texto (p. ej. bloqueo por seguridad), no se guarda ningún mensaje vacío.
 - Se usa `gemini-flash-lite-latest` por defecto. Cambiable con `GEMINI_MODEL`.
 - Si el análisis falla, el ticket sigue siendo 100% utilizable de forma
   manual — el análisis solo queda pendiente.

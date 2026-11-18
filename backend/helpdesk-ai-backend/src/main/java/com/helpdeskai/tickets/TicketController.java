@@ -93,8 +93,7 @@ public class TicketController {
     // de responder automáticamente en el chat: a partir de aquí el humano decide.
     @PutMapping("/{id}/tomar")
     public TicketResponse tomarTicket(@PathVariable Long id, Authentication authentication) {
-        Usuario tecnico = usuarioActual(authentication);
-        Ticket ticket = ticketService.asignarTecnico(id, tecnico.getId(), tecnico);
+        Ticket ticket = ticketService.tomar(id, usuarioActual(authentication));
         return TicketResponse.desde(ticket);
     }
 

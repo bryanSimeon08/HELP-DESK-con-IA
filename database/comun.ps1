@@ -54,6 +54,21 @@ function New-HexPassword { return (-join ((New-RandomBytes 20) | ForEach-Object 
 # Clave JWT HS256: 32 bytes aleatorios en Base64.
 function New-JwtSecret { return [Convert]::ToBase64String((New-RandomBytes 32)) }
 
+# Aplica en orden los archivos de database/migraciones (todos se pueden ejecutar varias veces).
+function Invoke-Migraciones([string]$Psql, [string]$Servidor, [int]$Puerto, [string]$BaseDatos, [string]$Usuario, [string]$Clave) {
+    $env:PGPASSWORD = $Clave
+    $env:PGCLIENTENCODING = 'UTF8'
+    try {
+        foreach ($archivo in (Get-ChildItem (Join-Path $script:Raiz 'database\migraciones') -Filter '*.sql' | Sort-Object Name)) {
+            & $Psql -h $Servidor -p $Puerto -U $Usuario -d $BaseDatos -v ON_ERROR_STOP=1 -q -f $archivo.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Fallo la migracion $($archivo.Name) (ver mensaje arriba)." }
+            Write-Host "Migracion aplicada: $($archivo.Name)"
+        }
+    } finally {
+        Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    }
+}
+
 # Separa "jdbc:postgresql://servidor:puerto/base?..." en sus partes.
 function Split-JdbcUrl([string]$Url) {
     if ($Url -notmatch '^jdbc:postgresql://([^:/]+)(?::(\d+))?/([^?]+)') { throw "DB_URL no tiene el formato jdbc:postgresql://servidor:puerto/base" }

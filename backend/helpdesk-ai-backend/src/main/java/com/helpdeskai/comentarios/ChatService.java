@@ -2,14 +2,13 @@ package com.helpdeskai.comentarios;
 
 import com.helpdeskai.comentarios.dto.ComentarioResponse;
 import com.helpdeskai.common.ResourceNotFoundException;
-import com.helpdeskai.config.CanalesTicket;
+import com.helpdeskai.config.TransmisorEnVivo;
 import com.helpdeskai.ia.NuevoMensajeEvent;
 import com.helpdeskai.tickets.Ticket;
 import com.helpdeskai.tickets.TicketRepository;
 import com.helpdeskai.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +29,7 @@ public class ChatService {
 
     private final ComentarioRepository comentarioRepository;
     private final TicketRepository ticketRepository;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final TransmisorEnVivo transmisor;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -93,11 +92,7 @@ public class ChatService {
         comentario = comentarioRepository.save(comentario);
 
         ComentarioResponse response = ComentarioResponse.desde(comentario);
-        // En la BD el código siempre existe (default gen_random_uuid()); solo puede faltar
-        // en los tests con H2, donde no hay a quién transmitir.
-        if (ticket.getCodigoSeguimiento() != null) {
-            messagingTemplate.convertAndSend(CanalesTicket.comentarios(ticket.getCodigoSeguimiento()), response);
-        }
+        transmisor.comentario(ticket.getCodigoSeguimiento(), response); // se envía al confirmar la transacción
         return response;
     }
 

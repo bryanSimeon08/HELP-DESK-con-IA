@@ -5,10 +5,16 @@ import tools.jackson.databind.ObjectMapper;
 import com.helpdeskai.ia.dto.AnalisisIaResultado;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -16,28 +22,50 @@ import java.util.Map;
  * Cliente de la API de Gemini. La IA nunca "conversa": siempre se le exige
  * una salida JSON estructurada (responseSchema), que es lo que hace que este
  * motor esté integrado al flujo de gestión del ticket y no sea un chatbot.
+ *
+ * Quien lo llame NO debe hacerlo dentro de una transacción: una respuesta puede tardar
+ * varios segundos (más los reintentos) y mientras tanto tendría una conexión a la base
+ * de datos ocupada sin hacer nada (ver IaAnalysisService y ChatIaListener).
  */
 @Component
 public class GeminiClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
 
+    private static final int MAX_INTENTOS = 3;
+    // Sin estos límites, una llamada colgada dejaría un hilo esperando para siempre.
+    private static final Duration TIEMPO_CONEXION = Duration.ofSeconds(5);
+    private static final Duration TIEMPO_RESPUESTA = Duration.ofSeconds(30);
+
     private final RestClient restClient;
-    private final String apiKey;
     private final String model;
+    private final long esperaEntreIntentosMs;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Autowired
     public GeminiClient(
             @Value("${app.ia.gemini-base-url}") String baseUrl,
             @Value("${app.ia.gemini-api-key}") String apiKey,
             @Value("${app.ia.gemini-model}") String model
     ) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
-        this.apiKey = apiKey;
-        this.model = model;
+        this(RestClient.builder().baseUrl(baseUrl).requestFactory(fabricaConTiempos()), apiKey, model, 1500);
     }
 
-    private static final int MAX_INTENTOS = 3;
+    /** Para los tests: permite simular la API y no esperar entre reintentos. */
+    GeminiClient(RestClient.Builder builder, String apiKey, String model, long esperaEntreIntentosMs) {
+        // La API key va en una cabecera y no en la URL: los mensajes de error de un timeout
+        // incluyen la URL completa, y así la clave nunca termina escrita en los logs.
+        this.restClient = builder.defaultHeader("x-goog-api-key", apiKey).build();
+        this.model = model;
+        this.esperaEntreIntentosMs = esperaEntreIntentosMs;
+    }
+
+    private static SimpleClientHttpRequestFactory fabricaConTiempos() {
+        SimpleClientHttpRequestFactory fabrica = new SimpleClientHttpRequestFactory();
+        fabrica.setConnectTimeout(TIEMPO_CONEXION);
+        fabrica.setReadTimeout(TIEMPO_RESPUESTA);
+        return fabrica;
+    }
 
     public AnalisisIaResultado analizarTicket(String titulo, String descripcion, List<String> categoriasDisponibles) {
         String prompt = construirPrompt(titulo, descripcion, categoriasDisponibles);
@@ -94,30 +122,44 @@ public class GeminiClient {
         return extraerTexto(respuesta).trim();
     }
 
-    private String extraerTexto(JsonNode respuesta) {
-        return respuesta
+    /**
+     * Texto de la primera respuesta. Si viene vacío (p. ej. Gemini bloqueó la respuesta por
+     * sus filtros de seguridad) se lanza un error: así nunca se guarda un mensaje vacío de la IA.
+     */
+    static String extraerTexto(JsonNode respuesta) {
+        String texto = respuesta == null ? "" : respuesta
                 .path("candidates").path(0)
                 .path("content").path("parts").path(0)
-                .path("text").asText();
+                .path("text").asText("");
+        if (texto.isBlank()) {
+            String motivo = respuesta == null ? "sin cuerpo" : respuesta.path("candidates").path(0).path("finishReason").asText("desconocido");
+            throw new IllegalStateException("La IA no devolvió texto (motivo: " + motivo + ")");
+        }
+        return texto;
     }
 
-    // Gemini responde 503 "high demand" con cierta frecuencia; es transitorio,
-    // así que reintentamos con un pequeño backoff antes de dar el análisis por fallido.
+    // Gemini responde 503 "high demand" con cierta frecuencia y a veces tarda más de la cuenta;
+    // ambos casos son transitorios, así que se reintenta con un pequeño backoff antes de rendirse.
     private JsonNode llamarConReintentos(Map<String, Object> body) {
         RuntimeException ultimoError = null;
 
         for (int intento = 1; intento <= MAX_INTENTOS; intento++) {
             try {
                 return restClient.post()
-                        .uri("/models/{model}:generateContent?key={apiKey}", model, apiKey)
-                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .uri("/models/{model}:generateContent", model)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .body(body)
                         .retrieve()
                         .body(JsonNode.class);
-            } catch (org.springframework.web.client.HttpServerErrorException e) {
+            } catch (HttpServerErrorException e) {
                 ultimoError = e;
                 log.warn("Gemini devolvió {} (intento {}/{})", e.getStatusCode(), intento, MAX_INTENTOS);
-                esperar(intento * 1500L);
+            } catch (ResourceAccessException e) {
+                ultimoError = e;
+                log.warn("Gemini no respondió a tiempo (intento {}/{})", intento, MAX_INTENTOS);
+            }
+            if (intento < MAX_INTENTOS) {
+                esperar(intento * esperaEntreIntentosMs);
             }
         }
         throw ultimoError;

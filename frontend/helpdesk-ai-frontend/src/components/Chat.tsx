@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { chatSocket } from '../api/chatSocket';
-import type { Adjunto, AutorTipo, Comentario } from '../api/types';
+import type { Adjunto, AutorTipo, Comentario, Ticket } from '../api/types';
 
 /** Une dos listas sin repetir (por id) y en orden de creación (los id son crecientes). */
 function unir<T extends { id: number }>(lista: T[], nuevos: T[]): T[] {
@@ -9,27 +9,40 @@ function unir<T extends { id: number }>(lista: T[], nuevos: T[]): T[] {
   return [...porId.values()].sort((a, b) => a.id - b.id);
 }
 
-/** Cómo pedir por REST el historial de un ticket (endpoints del personal o públicos). */
-export type CargarHistorial = (codigoSeguimiento: string) => Promise<[Comentario[], Adjunto[]]>;
+/** Lo que una página sabe pedir por REST de un ticket (endpoints del personal o públicos). */
+export interface TicketCompleto {
+  ticket: Ticket;
+  comentarios: Comentario[];
+  adjuntos: Adjunto[];
+}
+export type CargarTicket = (codigoSeguimiento: string) => Promise<TicketCompleto>;
 
 /**
- * Estado en vivo de un ticket: comentarios y adjuntos. Lo usan tanto el detalle del
- * técnico como el seguimiento público. Se identifica el ticket por su código de
- * seguimiento (el canal que el backend permite escuchar).
+ * Estado en vivo de un ticket: comentarios, adjuntos y el propio ticket. Lo usan tanto el
+ * detalle del técnico como el seguimiento público. Se identifica el ticket por su código
+ * de seguimiento (el canal que el backend permite escuchar).
  *
  *  - Carga el historial por REST y luego suma lo que llega por WebSocket.
+ *  - Cuando el ticket cambia (estado, técnico, prioridad, SLA, calificación) llama a
+ *    `alCambiarTicket`, así la página se actualiza sin recargar.
  *  - Si la conexión se corta, `enVivo` pasa a false; al volver, se re-suscribe (chatSocket)
- *    y se recarga el historial para recuperar lo que llegó mientras tanto.
+ *    y se recarga todo para recuperar lo que cambió mientras tanto.
  */
-export function useTicketEnVivo(codigoSeguimiento: string | null, cargarHistorial: CargarHistorial) {
+export function useTicketEnVivo(
+  codigoSeguimiento: string | null,
+  cargarTicket: CargarTicket,
+  alCambiarTicket: (ticket: Ticket) => void
+) {
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
   const [enVivo, setEnVivo] = useState(true);
 
-  // La página pasa una función nueva en cada render: se guarda la última sin re-suscribirse.
-  const cargarRef = useRef(cargarHistorial);
+  // La página pasa funciones nuevas en cada render: se guardan las últimas sin re-suscribirse.
+  const cargarRef = useRef(cargarTicket);
+  const alCambiarRef = useRef(alCambiarTicket);
   useEffect(() => {
-    cargarRef.current = cargarHistorial;
+    cargarRef.current = cargarTicket;
+    alCambiarRef.current = alCambiarTicket;
   });
 
   const agregarComentario = (c: Comentario) => setComentarios((lista) => unir(lista, [c]));
@@ -40,28 +53,32 @@ export function useTicketEnVivo(codigoSeguimiento: string | null, cargarHistoria
 
     let activo = true;
     let huboCorte = false;
-    const recargar = () =>
+    const recargar = (incluirTicket: boolean) =>
       cargarRef.current(codigoSeguimiento)
-        .then(([c, a]) => {
+        .then(({ ticket, comentarios: c, adjuntos: a }) => {
           if (!activo) return;
           setComentarios((lista) => unir(lista, c));
           setAdjuntos((lista) => unir(lista, a));
+          if (incluirTicket) alCambiarRef.current(ticket);
         })
         .catch(() => {});
 
     const desuscripciones = [
       chatSocket.suscribir(codigoSeguimiento, agregarComentario),
       chatSocket.suscribirAdjuntos(codigoSeguimiento, agregarAdjunto),
+      chatSocket.suscribirTicket(codigoSeguimiento, (ticket) => {
+        if (activo) alCambiarRef.current(ticket);
+      }),
       chatSocket.alCambiarConexion((conectado) => {
         setEnVivo(conectado);
         if (!conectado) huboCorte = true;
         else if (huboCorte) {
           huboCorte = false;
-          recargar(); // lo que llegó mientras no había conexión
+          recargar(true); // lo que llegó o cambió mientras no había conexión
         }
       }),
     ];
-    recargar(); // historial inicial
+    recargar(false); // historial inicial (el ticket ya lo tiene la página)
 
     return () => {
       activo = false;

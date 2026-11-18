@@ -96,6 +96,9 @@ try {
 # RLS solo servia para cerrar la API REST de Supabase; aqui el unico cliente es el backend.
 Invoke-Local @('-q', '-c', "do `$`$ declare t record; begin for t in select tablename from pg_tables where schemaname = 'public' loop execute format('alter table %I disable row level security', t.tablename); end loop; end `$`$;") | Out-Null
 
+# Cambios de esquema posteriores a Supabase (p. ej. historial_asignaciones).
+Invoke-Migraciones $psql $local.Servidor $local.Puerto $local.BaseDatos $usuarioLocal $config['DB_PASSWORD']
+
 # ---------- 3. Adjuntos: de Supabase Storage a la carpeta local ----------
 $carpeta = if ($config['STORAGE_DIR']) { $config['STORAGE_DIR'] } else { Join-Path $script:Backend 'adjuntos' }
 $extensiones = @{ 'image/jpeg' = 'jpg'; 'image/png' = 'png'; 'image/webp' = 'webp'; 'image/gif' = 'gif'; 'application/pdf' = 'pdf' }
