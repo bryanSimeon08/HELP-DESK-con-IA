@@ -16,7 +16,9 @@ export default function Seguimiento() {
   const [enviando, setEnviando] = useState(false);
   const [subiendoArchivo, setSubiendoArchivo] = useState(false);
 
-  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null);
+  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null, (codigoTicket) =>
+    Promise.all([ticketApi.listarComentariosPublico(codigoTicket), adjuntoApi.listarPorCodigo(codigoTicket)])
+  );
 
   const buscar = async (codigoBuscado: string) => {
     const limpio = codigoBuscado.trim();
@@ -25,10 +27,8 @@ export default function Seguimiento() {
     setTicket(null);
     setCargando(true);
     try {
-      const encontrado = await ticketApi.seguimiento(limpio);
-      setTicket(encontrado);
-      ticketApi.listarComentariosPublico(limpio).then(vivo.setComentarios).catch(() => vivo.setComentarios([]));
-      adjuntoApi.listarPorCodigo(limpio).then(vivo.setAdjuntos).catch(() => vivo.setAdjuntos([]));
+      // El historial del chat y los adjuntos los carga useTicketEnVivo al recibir el código.
+      setTicket(await ticketApi.seguimiento(limpio));
     } catch {
       setError('No encontramos ningún ticket con ese código.');
     } finally {
@@ -130,6 +130,7 @@ export default function Seguimiento() {
 
               <ChatThread
                 comentarios={vivo.comentarios}
+                enVivo={vivo.enVivo}
                 vista="publico"
                 vacio="Escríbenos si quieres agregar más detalles o hacer una pregunta."
               />

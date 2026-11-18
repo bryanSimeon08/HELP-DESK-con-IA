@@ -13,7 +13,10 @@ export default function DetalleTicket() {
   const { esAdmin } = useAuth();
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
-  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null);
+  // El personal lee el historial por los endpoints con JWT (por id); el canal en vivo es el del código.
+  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null, () =>
+    Promise.all([ticketApi.listarComentarios(ticketId), adjuntoApi.listarPorTicket(ticketId)])
+  );
 
   const [analisisIa, setAnalisisIa] = useState<AnalisisIa | null>(null);
   const [tecnicos, setTecnicos] = useState<Usuario[]>([]);
@@ -53,8 +56,7 @@ export default function DetalleTicket() {
       .catch(() => setAnalisisIa(null))
       .finally(() => setCargandoIa(false));
 
-    ticketApi.listarComentarios(ticketId).then(vivo.setComentarios).catch(() => vivo.setComentarios([]));
-    adjuntoApi.listarPorTicket(ticketId).then(vivo.setAdjuntos).catch(() => vivo.setAdjuntos([]));
+    // El historial del chat y los adjuntos los carga useTicketEnVivo al recibir el código del ticket.
 
     if (esAdmin) {
       usuarioApi.listarTecnicos().then(setTecnicos).catch(() => setTecnicos([]));
@@ -191,7 +193,12 @@ export default function DetalleTicket() {
                   )}
                 </div>
 
-                <ChatThread comentarios={vivo.comentarios} vista="tecnico" vacio="Todavía no hay mensajes en este ticket." />
+                <ChatThread
+                  comentarios={vivo.comentarios}
+                  enVivo={vivo.enVivo}
+                  vista="tecnico"
+                  vacio="Todavía no hay mensajes en este ticket."
+                />
 
                 {!ticket.tecnicoAsignado && (
                   <button className="btn btn-outline-primary btn-sm mb-3" onClick={tomarTicket}>

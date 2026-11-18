@@ -2,42 +2,77 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { chatSocket } from '../api/chatSocket';
 import type { Adjunto, AutorTipo, Comentario } from '../api/types';
 
+/** Une dos listas sin repetir (por id) y en orden de creación (los id son crecientes). */
+function unir<T extends { id: number }>(lista: T[], nuevos: T[]): T[] {
+  const porId = new Map(lista.map((x) => [x.id, x]));
+  nuevos.forEach((x) => porId.set(x.id, x));
+  return [...porId.values()].sort((a, b) => a.id - b.id);
+}
+
+/** Cómo pedir por REST el historial de un ticket (endpoints del personal o públicos). */
+export type CargarHistorial = (codigoSeguimiento: string) => Promise<[Comentario[], Adjunto[]]>;
+
 /**
- * Estado en vivo de un ticket: comentarios y adjuntos que llegan por WebSocket.
- * Lo usan tanto el detalle del técnico como el seguimiento público. Se identifica
- * el ticket por su código de seguimiento (el canal que el backend permite escuchar).
+ * Estado en vivo de un ticket: comentarios y adjuntos. Lo usan tanto el detalle del
+ * técnico como el seguimiento público. Se identifica el ticket por su código de
+ * seguimiento (el canal que el backend permite escuchar).
+ *
+ *  - Carga el historial por REST y luego suma lo que llega por WebSocket.
+ *  - Si la conexión se corta, `enVivo` pasa a false; al volver, se re-suscribe (chatSocket)
+ *    y se recarga el historial para recuperar lo que llegó mientras tanto.
  */
-export function useTicketEnVivo(codigoSeguimiento: string | null) {
+export function useTicketEnVivo(codigoSeguimiento: string | null, cargarHistorial: CargarHistorial) {
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
+  const [enVivo, setEnVivo] = useState(true);
 
-  const agregarComentario = (c: Comentario) =>
-    setComentarios((lista) => (lista.some((x) => x.id === c.id) ? lista : [...lista, c]));
-  const agregarAdjunto = (a: Adjunto) =>
-    setAdjuntos((lista) => (lista.some((x) => x.id === a.id) ? lista : [...lista, a]));
+  // La página pasa una función nueva en cada render: se guarda la última sin re-suscribirse.
+  const cargarRef = useRef(cargarHistorial);
+  useEffect(() => {
+    cargarRef.current = cargarHistorial;
+  });
+
+  const agregarComentario = (c: Comentario) => setComentarios((lista) => unir(lista, [c]));
+  const agregarAdjunto = (a: Adjunto) => setAdjuntos((lista) => unir(lista, [a]));
 
   useEffect(() => {
     if (codigoSeguimiento === null) return;
 
     let activo = true;
-    const desuscripciones: (() => void)[] = [];
-    const registrar = (p: Promise<() => void>) =>
-      p.then((desuscribir) => (activo ? desuscripciones.push(desuscribir) : desuscribir())).catch(() => {});
+    let huboCorte = false;
+    const recargar = () =>
+      cargarRef.current(codigoSeguimiento)
+        .then(([c, a]) => {
+          if (!activo) return;
+          setComentarios((lista) => unir(lista, c));
+          setAdjuntos((lista) => unir(lista, a));
+        })
+        .catch(() => {});
 
-    registrar(chatSocket.suscribir(codigoSeguimiento, agregarComentario));
-    registrar(chatSocket.suscribirAdjuntos(codigoSeguimiento, agregarAdjunto));
+    const desuscripciones = [
+      chatSocket.suscribir(codigoSeguimiento, agregarComentario),
+      chatSocket.suscribirAdjuntos(codigoSeguimiento, agregarAdjunto),
+      chatSocket.alCambiarConexion((conectado) => {
+        setEnVivo(conectado);
+        if (!conectado) huboCorte = true;
+        else if (huboCorte) {
+          huboCorte = false;
+          recargar(); // lo que llegó mientras no había conexión
+        }
+      }),
+    ];
+    recargar(); // historial inicial
 
-    // Las listas se vacían al dejar este ticket (no al llegar a uno nuevo): así no se
-    // borra el historial que la página ya cargó por REST mientras llegaba el código.
     return () => {
       activo = false;
-      desuscripciones.forEach((d) => d());
+      desuscripciones.forEach((desuscribir) => desuscribir());
       setComentarios([]);
       setAdjuntos([]);
+      setEnVivo(true);
     };
   }, [codigoSeguimiento]);
 
-  return { comentarios, setComentarios, adjuntos, setAdjuntos, agregarComentario, agregarAdjunto };
+  return { comentarios, adjuntos, enVivo, agregarComentario, agregarAdjunto };
 }
 
 const ETIQUETAS: Record<'tecnico' | 'publico', Record<AutorTipo, string>> = {
@@ -61,9 +96,11 @@ interface ChatThreadProps {
   comentarios: Comentario[];
   vista: 'tecnico' | 'publico';
   vacio: string;
+  /** false mientras la conexión en vivo está cortada (se muestra un aviso). */
+  enVivo?: boolean;
 }
 
-export function ChatThread({ comentarios, vista, vacio }: ChatThreadProps) {
+export function ChatThread({ comentarios, vista, vacio, enVivo = true }: ChatThreadProps) {
   const hiloRef = useRef<HTMLDivElement>(null);
 
   // Mantiene visible el último mensaje sin mover el resto de la página.
@@ -74,6 +111,12 @@ export function ChatThread({ comentarios, vista, vacio }: ChatThreadProps) {
 
   return (
     <div className="sh-chat-thread" ref={hiloRef}>
+      {!enVivo && (
+        <p className="small text-warning-emphasis bg-warning-subtle rounded px-2 py-1 mb-2" role="status">
+          <span className="spinner-border spinner-border-sm me-2"></span>
+          Sin conexión en vivo. Reconectando… los mensajes nuevos aparecerán al volver.
+        </p>
+      )}
       {comentarios.length === 0 && <p className="text-muted small mb-0">{vacio}</p>}
       {comentarios.map((c) => (
         <div key={c.id} className={`sh-chat-msg ${CLASE_MSG[c.autorTipo]}`}>
