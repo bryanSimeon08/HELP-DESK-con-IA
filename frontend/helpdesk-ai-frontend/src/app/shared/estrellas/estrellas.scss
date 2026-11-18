@@ -1,0 +1,27 @@
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+.estrellas {
+  display: flex;
+  justify-content: center;
+  gap: m.rem(4);
+
+  &__boton {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: m.rem(26);
+    color: v.$color-alerta;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+
+    &:hover:not(:disabled) {
+      transform: scale(1.15);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+  }
+}

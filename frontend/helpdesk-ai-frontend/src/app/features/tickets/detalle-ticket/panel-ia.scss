@@ -1,0 +1,24 @@
+@use "../../../../scss/variables" as v;
+@use "../../../../scss/mixins" as m;
+
+.dato {
+  display: flex;
+  flex-direction: column;
+  background: v.$color-fondo;
+  border-radius: v.$radio;
+  padding: m.rem(8) m.rem(12);
+  font-weight: 700;
+  color: v.$color-texto;
+
+  &__etiqueta {
+    font-size: m.rem(11);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: v.$color-suave;
+  }
+}
+
+.confianza {
+  height: m.rem(6);
+}

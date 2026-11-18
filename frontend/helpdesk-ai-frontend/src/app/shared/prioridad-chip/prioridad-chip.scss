@@ -1,0 +1,16 @@
+@use "sass:list";
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+.chip {
+  @include m.badge(v.$color-fondo, v.$color-suave);
+  border-radius: 0.5rem;
+}
+
+// Mapa + @each: un color por prioridad sin repetir código.
+@each $prioridad, $colores in v.$prioridades {
+  .chip--#{$prioridad} {
+    background: list.nth($colores, 1);
+    color: list.nth($colores, 2);
+  }
+}

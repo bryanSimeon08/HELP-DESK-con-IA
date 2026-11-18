@@ -1,0 +1,81 @@
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Dashboard</h1>
+    <p class="text-muted small mb-0">Indicadores generales de la operación de soporte.</p>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resumen.reload()" [disabled]="resumen.isLoading()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+  </button>
+</div>
+
+@if (error()) {
+  <div class="estado-vista text-danger" role="alert">
+    <i class="bi bi-wifi-off fs-3 d-block mb-2"></i>
+    <p class="mb-2">{{ error() }}</p>
+    <button class="btn btn-outline-danger btn-sm" type="button" (click)="resumen.reload()">Reintentar</button>
+  </div>
+} @else if (resumen.isLoading() && !resumen.hasValue()) {
+  <p class="estado-vista text-muted" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando indicadores...</p>
+} @else if (resumen.hasValue()) {
+  @let r = resumen.value();
+  @if (r.totalTickets === 0) {
+    <div class="estado-vista text-muted">
+      <i class="bi bi-bar-chart fs-3 d-block mb-2"></i>Todavía no hay tickets: los indicadores aparecerán con el primero.
+    </div>
+  } @else {
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+      <div class="col"><app-kpi-card icono="bi-ticket-detailed" color="primary" [valor]="r.totalTickets" etiqueta="Tickets totales" /></div>
+      <div class="col"><app-kpi-card icono="bi-inbox" color="info" [valor]="r.ticketsAbiertos" etiqueta="Abiertos" /></div>
+      <div class="col"><app-kpi-card icono="bi-check-circle" color="success" [valor]="r.ticketsResueltos" etiqueta="Resueltos" /></div>
+      <div class="col"><app-kpi-card icono="bi-alarm" color="danger" [valor]="r.ticketsVencidos" [alerta]="true" etiqueta="Vencidos (SLA)" /></div>
+      <div class="col">
+        <app-kpi-card icono="bi-clock-history" color="secondary" [valor]="r.tiempoPromedioResolucionHoras + ' h'" etiqueta="Tiempo prom. resolución" />
+      </div>
+      <div class="col">
+        <app-kpi-card icono="bi-star-fill" color="warning" [valor]="r.calificacionSatisfaccionPromedio ?? '—'"
+                      [etiqueta]="'Satisfacción (' + r.totalCalificaciones + ' calif.)'" />
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <app-panel titulo="Tickets por estado" icono="bi-bar-chart" class="h-100">
+          <app-barras [datos]="r.porEstado" [colores]="coloresEstado" />
+        </app-panel>
+      </div>
+
+      <div class="col-md-6">
+        <app-panel titulo="Tickets por categoría" icono="bi-tags" class="h-100">
+          <app-barras [datos]="r.porCategoria" vacio="Sin categorías asignadas todavía." />
+        </app-panel>
+      </div>
+
+      <div class="col-md-6">
+        <app-panel titulo="Carga por técnico" icono="bi-people" class="h-100">
+          <app-barras [datos]="r.cargaPorTecnico" color="#0ea5e9" vacio="Todavía no hay tickets asignados." />
+          <p class="text-muted small mt-2 mb-0">
+            <i class="bi bi-person-dash me-1"></i>{{ r.ticketsSinAsignar }} ticket(s) sin asignar
+          </p>
+        </app-panel>
+      </div>
+
+      <div class="col-md-6">
+        <app-panel titulo="Efectividad de la IA" icono="bi-stars" acento="ia" class="h-100">
+          <div class="d-flex flex-column align-items-center mb-3">
+            <div class="dona mb-2" [style.--valor]="r.iaPorcentajeEfectividad" role="img"
+                 [attr.aria-label]="r.iaPorcentajeEfectividad + '% de sugerencias aceptadas'">
+              <span class="dona__valor">{{ r.iaPorcentajeEfectividad }}%</span>
+            </div>
+            <p class="text-muted small mb-0 text-center">de las sugerencias evaluadas fueron aceptadas sin corrección</p>
+          </div>
+
+          <div class="d-flex justify-content-around text-center">
+            <div><div class="fw-bold text-success">{{ r.iaAceptados }}</div><div class="small text-muted">Aceptadas</div></div>
+            <div><div class="fw-bold text-secondary">{{ r.iaCorregidos }}</div><div class="small text-muted">Corregidas</div></div>
+            <div><div class="fw-bold text-warning">{{ r.iaPendientes }}</div><div class="small text-muted">Pendientes</div></div>
+          </div>
+        </app-panel>
+      </div>
+    </div>
+  }
+}

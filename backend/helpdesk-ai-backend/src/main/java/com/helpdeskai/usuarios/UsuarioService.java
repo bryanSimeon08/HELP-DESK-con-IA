@@ -1,6 +1,6 @@
 package com.helpdeskai.usuarios;
 
-import com.helpdeskai.common.BusinessException;
+import com.helpdeskai.common.RecursoDuplicadoException;
 import com.helpdeskai.common.ResourceNotFoundException;
 import com.helpdeskai.tickets.EstadoTicket;
 import com.helpdeskai.tickets.TicketRepository;
@@ -21,6 +21,14 @@ public class UsuarioService {
     private final TicketRepository ticketRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /** Datos del usuario que inició sesión (pantalla "Mi cuenta"). */
+    @Transactional(readOnly = true)
+    public UsuarioResponse perfil(String email) {
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        return UsuarioResponse.desde(usuario, contarTicketsActivos(usuario));
+    }
+
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listarTodos() {
         return usuarioRepository.findAll().stream()
@@ -31,7 +39,7 @@ public class UsuarioService {
     @Transactional
     public UsuarioResponse crear(CrearUsuarioRequest request) {
         if (usuarioRepository.existsByEmail(request.getEmail())) {
-            throw new BusinessException("Ya existe un usuario registrado con ese correo.");
+            throw new RecursoDuplicadoException("email", "Ya existe un usuario registrado con ese correo.");
         }
 
         Usuario usuario = Usuario.builder()

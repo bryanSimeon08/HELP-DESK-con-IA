@@ -1,0 +1,66 @@
+<nav class="navbar navbar-expand-lg bg-white sticky-top barra">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center py-1" routerLink="/" aria-label="SmartHelp, inicio">
+      <app-logo [height]="34" />
+    </a>
+
+    <button
+      class="navbar-toggler border-0"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#menuPrincipal"
+      aria-controls="menuPrincipal"
+      aria-expanded="false"
+      aria-label="Abrir menú"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="menuPrincipal">
+      <div class="d-flex flex-column flex-lg-row gap-lg-1 align-items-lg-center ms-auto">
+        @if (auth.estaAutenticado()) {
+          <a class="nav-link enlace px-3" routerLink="/tickets" routerLinkActive="active">
+            <i class="bi bi-kanban me-1"></i>Bandeja
+          </a>
+
+          @if (auth.esAdmin()) {
+            <a class="nav-link enlace px-3" routerLink="/dashboard" routerLinkActive="active">
+              <i class="bi bi-bar-chart me-1"></i>Dashboard
+            </a>
+            <a class="nav-link enlace px-3" routerLink="/equipo" routerLinkActive="active">
+              <i class="bi bi-people me-1"></i>Equipo
+            </a>
+            <a class="nav-link enlace px-3" routerLink="/categorias" routerLinkActive="active">
+              <i class="bi bi-tags me-1"></i>Categorías
+            </a>
+          }
+
+          <div class="vr d-none d-lg-block mx-2 separador"></div>
+
+          <a class="d-flex align-items-center gap-2 px-2 py-1 cuenta" routerLink="/mi-cuenta" routerLinkActive="cuenta--activa"
+             title="Mi cuenta">
+            <span class="sh-avatar">{{ auth.email()?.charAt(0)?.toUpperCase() }}</span>
+            <span class="d-flex d-lg-none d-xl-flex flex-column lh-sm">
+              <span class="small fw-semibold text-body">{{ auth.email() }}</span>
+              <span class="rol">{{ auth.esAdmin() ? 'Administrador' : 'Técnico' }}</span>
+            </span>
+          </a>
+
+          <button class="btn btn-sm btn-outline-secondary ms-lg-1" type="button" (click)="cerrarSesion()">
+            <i class="bi bi-box-arrow-right me-1"></i>Salir
+          </button>
+        } @else {
+          <a class="nav-link enlace px-3" routerLink="/crear-ticket" routerLinkActive="active">
+            <i class="bi bi-plus-circle me-1"></i>Crear ticket
+          </a>
+          <a class="nav-link enlace px-3" routerLink="/seguimiento" routerLinkActive="active">
+            <i class="bi bi-search me-1"></i>Mi ticket
+          </a>
+          <a class="btn btn-sm btn-primary ms-lg-2" routerLink="/login">
+            <i class="bi bi-shield-lock me-1"></i>Ingresar (staff)
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+</nav>

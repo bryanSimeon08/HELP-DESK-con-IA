@@ -1,0 +1,62 @@
+// ==========================================================================
+// Mixins y funciones reutilizables (parcial)
+//   @use '../../../scss/mixins' as m;   →   @include m.tarjeta(1.25rem);
+// ==========================================================================
+@use "sass:map";
+@use "sass:math";
+@use "variables" as v;
+
+/// Convierte píxeles a rem (base 16px): rem(24) → 1.5rem
+@function rem($px) {
+  @return math.div($px, 16) * 1rem;
+}
+
+/// Superficie blanca con borde suave: la base de tarjetas, KPI y paneles.
+@mixin tarjeta($padding: v.$espacio) {
+  background: v.$color-superficie;
+  border: 1px solid v.$color-borde;
+  border-radius: v.$radio-lg;
+  box-shadow: v.$sombra-sm;
+  padding: $padding;
+}
+
+/// Etiqueta redondeada con colores propios (estado, prioridad, rol...).
+@mixin badge($fondo, $texto: #fff) {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(5);
+  padding: rem(4) rem(11);
+  border-radius: v.$radio-pildora;
+  font-size: rem(12);
+  font-weight: 600;
+  background: $fondo;
+  color: $texto;
+  white-space: nowrap;
+}
+
+/// Media query "desde este ancho en adelante": @include m.desde("md") { ... }
+@mixin desde($nombre) {
+  @media (min-width: map.get(v.$breakpoints, $nombre)) {
+    @content;
+  }
+}
+
+/// Recorta el texto largo con "..." en una sola línea.
+@mixin truncar {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Ícono dentro de un cuadrado redondeado (KPI, encabezados de tarjeta).
+@mixin icono-cuadrado($tamano: rem(44), $fondo: v.$color-primario-claro, $color: v.$color-primario) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $tamano;
+  height: $tamano;
+  border-radius: rem(13);
+  background: $fondo;
+  color: $color;
+  flex-shrink: 0;
+}

@@ -1,0 +1,39 @@
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+:host {
+  display: block;
+}
+
+.panel {
+  height: 100%;
+  @include m.tarjeta(m.rem(20));
+
+  @include m.desde("md") {
+    padding: m.rem(24);
+  }
+
+  &--ia {
+    border-top: 3px solid v.$color-ia;
+  }
+
+  &__cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: m.rem(8);
+    margin-bottom: m.rem(14);
+  }
+
+  &__titulo {
+    font-size: m.rem(15);
+    font-weight: 700;
+    margin: 0;
+    color: v.$color-texto;
+
+    i {
+      color: v.$color-primario;
+      margin-right: m.rem(4);
+    }
+  }
+}

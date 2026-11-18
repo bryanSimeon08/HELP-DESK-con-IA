@@ -1,0 +1,54 @@
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+:host {
+  display: block;
+}
+
+.barra {
+  border-bottom: 1px solid v.$color-borde;
+  box-shadow: v.$sombra-sm;
+}
+
+// Mismo estilo al pasar el mouse que en el enlace activo.
+%resaltado {
+  color: v.$color-primario;
+  background-color: v.$color-primario-claro;
+}
+
+.enlace {
+  white-space: nowrap;
+  color: v.$color-suave;
+  font-weight: 500;
+  border-radius: m.rem(8);
+  transition: color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    @extend %resaltado;
+  }
+
+  &.active {
+    @extend %resaltado;
+    font-weight: 600;
+  }
+}
+
+.separador {
+  height: m.rem(24);
+}
+
+.cuenta {
+  border-radius: m.rem(8);
+
+  &:hover,
+  &--activa {
+    background-color: v.$color-primario-claro;
+  }
+}
+
+.rol {
+  font-size: m.rem(11);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: v.$color-suave;
+}

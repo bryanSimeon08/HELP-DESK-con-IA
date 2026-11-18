@@ -2,6 +2,7 @@ package com.helpdeskai.tickets.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,7 +25,8 @@ public class CrearTicketRequest {
     @Size(max = 150, message = "El correo admite como máximo 150 caracteres")
     private String emailSolicitante;
 
-    @Size(max = 20, message = "El teléfono admite como máximo 20 caracteres")
+    // Opcional; si se envía, celular peruano: 9 dígitos que empiezan con 9.
+    @Pattern(regexp = "(9\\d{8})?", message = "El celular debe tener 9 dígitos y empezar con 9")
     private String telefonoSolicitante;
 
     @NotBlank(message = "El título es obligatorio")

@@ -1,0 +1,15 @@
+@use "sass:list";
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+.badge-estado {
+  @include m.badge(v.$color-fondo, v.$color-suave);
+}
+
+// Una clase por cada estado del mapa: .badge-estado--NUEVO, --EN_PROGRESO, ...
+@each $estado, $colores in v.$estados-ticket {
+  .badge-estado--#{$estado} {
+    background: list.nth($colores, 1);
+    color: list.nth($colores, 2);
+  }
+}

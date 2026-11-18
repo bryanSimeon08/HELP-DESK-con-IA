@@ -88,8 +88,8 @@ con el mismo `database/schema.sql`, más los usuarios de prueba de abajo. No toc
 # Terminal 2 — backend con el perfil "local" (application-local.yml)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 
-# Terminal 3 — frontend React (desde frontend/helpdesk-ai-frontend)
-npm install && npm run dev        # http://localhost:4200
+# Terminal 3 — frontend Angular (desde frontend/helpdesk-ai-frontend)
+npm install && npm start          # http://localhost:4200
 ```
 
 Para empezar con la base vacía de nuevo: detener la terminal 1 y borrar `target/pg-local`.
@@ -152,7 +152,8 @@ tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 | GET | `/api/tickets/{id}/analisis-ia` | JWT | Ver la sugerencia de la IA |
 | POST | `/api/tickets/{id}/analizar-ia` | JWT | Re-disparar el análisis manualmente |
 | PUT | `/api/tickets/{id}/analisis-ia/feedback` | JWT | Marcar `ACEPTADO` o `CORREGIDO` |
-| GET | `/api/usuarios`, POST, PUT `/estado` | JWT (ADMIN) | Gestión del equipo (crear/activar/desactivar) |
+| GET | `/api/usuarios`, POST, PUT `/estado` | JWT (ADMIN) | Gestión del equipo (crear/activar/desactivar). Al crear se pide `confirmarPassword` |
+| GET | `/api/perfil` | JWT | Datos del usuario con sesión ("Mi cuenta") |
 | GET | `/api/categorias`, `/api/categorias/{id}` | Público | Listar / leer categorías |
 | POST, PUT, DELETE | `/api/categorias(/{id})` | JWT (ADMIN) | CRUD de categorías (DAO con `EntityManager`) |
 | GET | `/api/dashboard/resumen` | JWT (ADMIN) | Indicadores agregados |
@@ -172,6 +173,35 @@ tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 Las rutas públicas que escriben datos (crear ticket, chat y adjuntos del solicitante) tienen un
 **límite por IP** (por defecto 5 tickets, 20 mensajes y 10 adjuntos cada 10 minutos, ver
 `app.limites` en `application.yml`); al pasarlo responden **429**.
+
+## Formato de los errores
+
+Todas las respuestas de error las arma `GlobalExceptionHandler` con el mismo cuerpo:
+
+```json
+{
+  "timestamp": "2026-11-17T22:10:00",
+  "status": 409,
+  "error": "Conflict",
+  "mensaje": "No se pudo guardar: el dato ya existe.",
+  "ruta": "/api/usuarios",
+  "errores": { "email": "Ya existe un usuario registrado con ese correo." }
+}
+```
+
+`errores` (opcional) trae un mensaje **por campo**: el frontend lo muestra debajo de ese campo.
+
+| Código | Cuándo |
+|---|---|
+| 400 | Campos inválidos (`@Valid`, con `errores`), JSON mal formado o un parámetro con tipo incorrecto (`/api/tickets/abc`) |
+| 401 / 403 | Ver "Errores de seguridad" |
+| 404 | El recurso no existe |
+| 409 | Dato duplicado (email de usuario, nombre de categoría), con `errores` en el campo repetido |
+| 413 | Archivo adjunto demasiado grande |
+| 422 | Regla de negocio (p. ej. resolver sin documentar la solución, transición de estado no permitida) |
+| 429 | Límite de peticiones por IP superado |
+| 500 | Error inesperado: se registra en el log y el cliente recibe un mensaje genérico (sin detalles internos) |
+| 502 | Falló un servicio externo (Gemini, correo) |
 
 ## Errores de seguridad
 

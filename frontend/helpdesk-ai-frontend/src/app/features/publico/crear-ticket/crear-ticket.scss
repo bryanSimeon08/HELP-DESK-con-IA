@@ -1,0 +1,28 @@
+@use "../../../../scss/variables" as v;
+@use "../../../../scss/mixins" as m;
+
+.hero {
+  &__texto {
+    opacity: 0.9;
+  }
+
+  &__punto {
+    display: flex;
+    align-items: center;
+    gap: m.rem(16);
+    padding: m.rem(16);
+    border-radius: v.$radio-lg;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.exito-icono {
+  @include m.icono-cuadrado(m.rem(64), #dcfce7, v.$color-exito);
+  border-radius: 50%;
+  font-size: m.rem(28);
+}
+
+.nota-ia {
+  background: v.$color-primario-claro;
+  border-radius: v.$radio;
+}

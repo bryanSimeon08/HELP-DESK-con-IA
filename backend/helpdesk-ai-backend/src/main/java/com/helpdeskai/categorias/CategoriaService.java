@@ -2,6 +2,7 @@ package com.helpdeskai.categorias;
 
 import com.helpdeskai.categorias.dto.CategoriaRequest;
 import com.helpdeskai.common.BusinessException;
+import com.helpdeskai.common.RecursoDuplicadoException;
 import com.helpdeskai.common.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +39,7 @@ public class CategoriaService {
     public Categoria crear(CategoriaRequest request) {
         String nombre = request.getNombre().trim();
         if (categoriaDAO.existsByNombre(nombre)) {
-            throw new BusinessException("Ya existe una categoría con ese nombre.");
+            throw new RecursoDuplicadoException("nombre", "Ya existe una categoría con ese nombre.");
         }
         Categoria categoria = Categoria.builder().nombre(nombre).build();
         categoriaDAO.save(categoria);
@@ -50,7 +51,7 @@ public class CategoriaService {
         Categoria categoria = obtenerPorId(id);
         String nombre = request.getNombre().trim();
         if (!categoria.getNombre().equalsIgnoreCase(nombre) && categoriaDAO.existsByNombre(nombre)) {
-            throw new BusinessException("Ya existe una categoría con ese nombre.");
+            throw new RecursoDuplicadoException("nombre", "Ya existe una categoría con ese nombre.");
         }
         categoria.setNombre(nombre);
         return categoriaDAO.update(categoria);

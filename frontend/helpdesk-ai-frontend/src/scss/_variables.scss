@@ -1,0 +1,58 @@
+// ==========================================================================
+// Variables de diseño de SmartHelp (parcial: empieza con _ y se carga con @use)
+//   @use '../../../scss/variables' as v;   →   v.$color-primario
+// Cambiar un color aquí lo cambia en toda la aplicación.
+// ==========================================================================
+
+// ---------- Colores de marca ----------
+$color-primario: #1b6fc4;
+$color-primario-oscuro: #0f4c87;
+$color-primario-claro: #e8f1fb;
+$color-acento: #0ea5e9;
+$color-ia: #7c3aed;
+$color-ia-claro: #f0e9ff;
+
+// ---------- Neutros ----------
+$color-texto: #1e293b;
+$color-suave: #64748b;
+$color-fondo: #f6f7fb;
+$color-superficie: #ffffff;
+$color-borde: #e2e8f0;
+
+// ---------- Estados de mensajes ----------
+$color-exito: #16a34a;
+$color-alerta: #f59e0b;
+$color-peligro: #dc2626;
+
+// ---------- Forma y espacio ----------
+$radio: 0.65rem;
+$radio-lg: 1rem;
+$radio-pildora: 999px;
+$espacio: 1rem;
+$sombra-sm: 0 1px 2px rgba(30, 41, 59, 0.04);
+$sombra: 0 6px 20px rgba(30, 41, 59, 0.08);
+$fuente: ("Inter", system-ui, -apple-system, "Segoe UI", sans-serif);
+
+// ---------- Puntos de quiebre (usados por el mixin desde()) ----------
+$breakpoints: (
+  "sm": 576px,
+  "md": 768px,
+  "lg": 992px,
+);
+
+// ---------- Mapas: un color por valor del enum de Java ----------
+// Con @each se genera una clase por cada entrada (ver estado-badge y prioridad-chip).
+// Cada valor es (fondo, texto).
+$estados-ticket: (
+  "NUEVO": (#e2e8f0, #334155),
+  "EN_PROGRESO": (#dbeafe, #1d4ed8),
+  "RESUELTO": (#dcfce7, #15803d),
+  "CERRADO": (#1e293b, #ffffff),
+);
+
+$prioridades: (
+  "BAJA": (#f1f5f9, #64748b),
+  "MEDIA": (#e0f2fe, #0369a1),
+  "ALTA": (#fef3c7, #b45309),
+  "CRITICA": (#fee2e2, #b91c1c),
+);

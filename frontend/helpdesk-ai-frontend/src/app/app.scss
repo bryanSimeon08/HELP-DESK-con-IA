@@ -1,0 +1,47 @@
+@use "../scss/variables" as v;
+@use "../scss/mixins" as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.principal {
+  flex: 1;
+}
+
+// Franja animada arriba de todo mientras hay peticiones en curso.
+.barra-carga {
+  position: fixed;
+  inset: 0 0 auto;
+  height: m.rem(3);
+  z-index: 2000;
+  overflow: hidden;
+  background: v.$color-primario-claro;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: v.$color-primario;
+    animation: avanzar 1s ease-in-out infinite;
+  }
+}
+
+@keyframes avanzar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-carga::after {
+    animation: none;
+    width: 100%;
+  }
+}

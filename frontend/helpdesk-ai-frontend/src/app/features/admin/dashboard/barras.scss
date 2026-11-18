@@ -1,0 +1,35 @@
+@use "../../../../scss/variables" as v;
+@use "../../../../scss/mixins" as m;
+
+.barra {
+  display: grid;
+  grid-template-columns: m.rem(104) 1fr m.rem(32);
+  align-items: center;
+  gap: m.rem(10);
+  margin-bottom: m.rem(10);
+  font-size: m.rem(13);
+
+  &__etiqueta {
+    @include m.truncar;
+    color: v.$color-suave;
+  }
+
+  &__pista {
+    background: v.$color-fondo;
+    border-radius: m.rem(6);
+    height: m.rem(10);
+    overflow: hidden;
+  }
+
+  &__relleno {
+    height: 100%;
+    border-radius: m.rem(6);
+    transition: width 0.3s ease;
+  }
+
+  &__valor {
+    text-align: right;
+    font-weight: 600;
+    color: v.$color-texto;
+  }
+}

@@ -1,0 +1,178 @@
+// ==========================================================================
+// Estilos GLOBALES de SmartHelp: tema de Bootstrap y clases que usan varias páginas.
+// Los estilos de cada componente viven en su propio .scss (encapsulados).
+// ==========================================================================
+@use "sass:color";
+@use "scss/variables" as v;
+@use "scss/mixins" as m;
+
+// Bootstrap toma sus colores de NUESTRAS variables: un solo lugar para la marca.
+@use "bootstrap/scss/bootstrap" with (
+  $primary: v.$color-primario,
+  $secondary: v.$color-suave,
+  $success: v.$color-exito,
+  $danger: v.$color-peligro,
+  $warning: v.$color-alerta,
+  $info: v.$color-acento,
+  $light: v.$color-fondo,
+  $dark: #0f2942,
+  $body-bg: v.$color-fondo,
+  $body-color: v.$color-texto,
+  $font-family-base: v.$fuente,
+  $font-family-sans-serif: v.$fuente,
+  $border-radius: v.$radio,
+  $border-radius-lg: v.$radio-lg,
+  $border-radius-sm: 0.45rem,
+  $box-shadow-sm: 0 1px 3px rgba(30, 41, 59, 0.06),
+  $box-shadow: v.$sombra,
+  $navbar-dark-color: rgba(255, 255, 255, 0.85),
+  $navbar-dark-hover-color: #ffffff
+);
+@use "bootstrap-icons/font/bootstrap-icons.css";
+@use "aos/dist/aos.css";
+
+// Variables CSS (en tiempo de ejecución) generadas desde las de SASS, para usarlas en
+// atributos [style] o en estilos de terceros.
+:root {
+  --sh-primary: #{v.$color-primario};
+  --sh-primary-dark: #{v.$color-primario-oscuro};
+  --sh-primary-light: #{v.$color-primario-claro};
+  --sh-ink: #{v.$color-texto};
+  --sh-muted: #{v.$color-suave};
+  --sh-bg: #{v.$color-fondo};
+  --sh-surface: #{v.$color-superficie};
+  --sh-border: #{v.$color-borde};
+}
+
+// ---------- Base ----------
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: v.$color-fondo;
+  // Textura sutil de puntos en el fondo de toda la app.
+  background-image: radial-gradient(rgba(15, 41, 66, 0.09) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.01em;
+}
+
+a {
+  text-decoration: none;
+}
+
+::selection {
+  background: v.$color-primario-claro;
+  color: v.$color-primario-oscuro;
+}
+
+.text-primary-dark {
+  color: v.$color-primario-oscuro !important;
+}
+
+.btn-primary {
+  --bs-btn-hover-bg: #{color.adjust(v.$color-primario, $lightness: -8%)};
+  --bs-btn-active-bg: #{color.adjust(v.$color-primario, $lightness: -12%)};
+  font-weight: 600;
+}
+
+.form-label {
+  font-weight: 500;
+  color: v.$color-texto;
+  font-size: m.rem(14);
+}
+
+// ---------- Clases compartidas por varias páginas ----------
+
+// Fondo degradado de marca (hero del inicio y de "Crear ticket").
+.sh-gradient {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 90% at 15% 0%, rgba(255, 255, 255, 0.18), transparent 60%),
+    radial-gradient(50% 70% at 100% 100%, rgba(56, 189, 248, 0.35), transparent 60%),
+    linear-gradient(135deg, #2c86dd 0%, v.$color-primario 55%, #0a3866 100%);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+    background-size: 22px 22px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+}
+
+.sh-card {
+  @include m.tarjeta(0);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+  &-hover:hover {
+    box-shadow: 0 16px 40px -12px color.change(v.$color-primario, $alpha: 0.25);
+    transform: translateY(-2px);
+  }
+}
+
+.sh-icon-badge {
+  @include m.icono-cuadrado();
+  font-size: m.rem(20);
+}
+
+// Etiqueta neutra (categoría, técnico, código...).
+.sh-chip {
+  @include m.badge(v.$color-fondo, v.$color-suave);
+  border-radius: 0.5rem;
+  font-size: m.rem(12.5);
+}
+
+.sh-avatar {
+  @include m.icono-cuadrado(2rem, v.$color-primario, #fff);
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: m.rem(13);
+
+  &-sm {
+    @include m.icono-cuadrado(1.5rem, v.$color-primario-claro, v.$color-primario);
+    border-radius: 50%;
+    font-size: m.rem(11);
+    font-weight: 700;
+  }
+}
+
+// Filas de tabla clicables (bandeja).
+.sh-table {
+  th {
+    font-size: m.rem(12);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: v.$color-suave;
+    font-weight: 600;
+  }
+}
+
+.sh-row {
+  cursor: pointer;
+
+  &:hover td {
+    background: v.$color-primario-claro;
+  }
+}
+
+// Caja con el código de seguimiento.
+.sh-code-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: v.$color-primario-claro;
+  color: v.$color-primario-oscuro;
+  padding: m.rem(10) m.rem(16);
+  border-radius: v.$radio;
+  word-break: break-all;
+}

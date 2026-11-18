@@ -1,0 +1,81 @@
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-0">Categorías</h1>
+  <p class="text-muted small mb-0">Clasificación de los tickets. La IA usa esta lista al analizar cada incidencia.</p>
+</div>
+
+@if (exito()) {
+  <app-alerta tipo="success" (cerrar)="exito.set('')">{{ exito() }}</app-alerta>
+}
+@if (error()) {
+  <app-alerta tipo="danger" (cerrar)="error.set('')">{{ error() }}</app-alerta>
+}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <app-panel titulo="Nueva categoría" icono="bi-plus-circle">
+      <form [formGroup]="formNueva" (ngSubmit)="crear()" novalidate>
+        <label class="form-label small" for="nueva">Nombre *</label>
+        <div class="d-flex gap-2">
+          <input id="nueva" class="form-control" formControlName="nombre" placeholder="Ej. Impresoras"
+                 [class.is-invalid]="formNueva.controls.nombre.invalid && formNueva.controls.nombre.touched" />
+          <button class="btn btn-primary" type="submit" [disabled]="guardando()">Crear</button>
+        </div>
+        <app-campo-error [control]="formNueva.controls.nombre" />
+      </form>
+    </app-panel>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sh-card">
+      @if (errorLista()) {
+        <div class="text-center text-danger p-4" role="alert">
+          <p class="mb-2">{{ errorLista() }}</p>
+          <button class="btn btn-outline-danger btn-sm" type="button" (click)="categorias.reload()">Reintentar</button>
+        </div>
+      } @else if (categorias.isLoading() && !categorias.hasValue()) {
+        <p class="text-muted p-4 mb-0" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando categorías...</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table sh-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col" class="ps-3">Nombre</th>
+                <th scope="col" class="text-end pe-3">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of lista(); track c.id) {
+                <tr>
+                  @if (editandoId() === c.id) {
+                    <td class="ps-3" [formGroup]="formEdicion">
+                      <input class="form-control form-control-sm" formControlName="nombre" aria-label="Nuevo nombre"
+                             (keyup.enter)="guardarEdicion(c.id)" (keyup.escape)="cancelarEdicion()"
+                             [class.is-invalid]="formEdicion.controls.nombre.invalid && formEdicion.controls.nombre.touched" />
+                      <app-campo-error [control]="formEdicion.controls.nombre" />
+                    </td>
+                    <td class="text-end text-nowrap pe-3">
+                      <button class="btn btn-sm btn-primary me-1" type="button" (click)="guardarEdicion(c.id)">Guardar</button>
+                      <button class="btn btn-sm btn-outline-secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
+                    </td>
+                  } @else {
+                    <td class="ps-3 fw-semibold">{{ c.nombre }}</td>
+                    <td class="text-end text-nowrap pe-3">
+                      <button class="btn btn-sm btn-outline-secondary me-1" type="button" (click)="editar(c)">
+                        <i class="bi bi-pencil me-1"></i>Editar
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger" type="button" (click)="eliminar(c)">
+                        <i class="bi bi-trash me-1"></i>Eliminar
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="2" class="text-center text-muted py-4">Todavía no hay categorías. Crea la primera.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</div>

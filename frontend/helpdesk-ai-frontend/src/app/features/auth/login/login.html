@@ -1,0 +1,61 @@
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="text-center mb-4">
+      <app-logo [height]="44" />
+    </div>
+
+    <div class="sh-card p-4 p-md-5">
+      <h1 class="h4 fw-bold mb-1">Acceso de personal</h1>
+      <p class="text-muted small mb-4">Ingreso exclusivo para técnicos y administradores.</p>
+
+      @if (error()) {
+        <app-alerta tipo="danger" (cerrar)="error.set('')">{{ error() }}</app-alerta>
+      } @else if (motivo() === 'sesion') {
+        <app-alerta tipo="warning" [cerrable]="false">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</app-alerta>
+      } @else if (volver()) {
+        <app-alerta tipo="info" [cerrable]="false">Inicia sesión para ver esa página.</app-alerta>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="email">Correo electrónico</label>
+          <div class="input-group has-validation">
+            <span class="input-group-text bg-white"><i class="bi bi-envelope"></i></span>
+            <input id="email" type="email" class="form-control" formControlName="email" autocomplete="username"
+                   placeholder="tucorreo@smarthelp.com"
+                   [class.is-invalid]="form.controls.email.invalid && form.controls.email.touched" />
+          </div>
+          <app-campo-error [control]="form.controls.email" />
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="password">Contraseña</label>
+          <div class="input-group has-validation">
+            <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+            <input id="password" class="form-control" formControlName="password" autocomplete="current-password"
+                   placeholder="••••••••" [type]="verPassword() ? 'text' : 'password'"
+                   [class.is-invalid]="form.controls.password.invalid && form.controls.password.touched" />
+            <button class="btn btn-outline-secondary" type="button" (click)="verPassword.set(!verPassword())"
+                    [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <i class="bi" [class.bi-eye-slash]="verPassword()" [class.bi-eye]="!verPassword()"></i>
+            </button>
+          </div>
+          <app-campo-error [control]="form.controls.password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="ingresando()">
+          @if (ingresando()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>Ingresando...
+          } @else {
+            <i class="bi bi-box-arrow-in-right me-1"></i>Ingresar
+          }
+        </button>
+      </form>
+    </div>
+
+    <p class="text-center text-muted small mt-3">
+      <i class="bi bi-shield-lock me-1"></i>¿Necesitas reportar una incidencia?
+      <a routerLink="/crear-ticket" class="fw-semibold">Crea un ticket aquí</a>
+    </p>
+  </div>
+</div>

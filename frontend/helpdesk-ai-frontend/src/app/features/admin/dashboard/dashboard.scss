@@ -1,0 +1,36 @@
+@use "../../../../scss/variables" as v;
+@use "../../../../scss/mixins" as m;
+
+$tamano-dona: m.rem(152);
+
+.estado-vista {
+  text-align: center;
+  padding: m.rem(40) m.rem(16);
+}
+
+// Dona hecha solo con CSS: conic-gradient pinta el porcentaje que llega en --valor.
+.dona {
+  --valor: 0;
+  position: relative;
+  width: $tamano-dona;
+  height: $tamano-dona;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(v.$color-ia calc(var(--valor) * 1%), v.$color-fondo 0);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: m.rem(14);
+    border-radius: 50%;
+    background: v.$color-superficie;
+  }
+
+  &__valor {
+    position: relative;
+    font-size: m.rem(24);
+    font-weight: 700;
+  }
+}

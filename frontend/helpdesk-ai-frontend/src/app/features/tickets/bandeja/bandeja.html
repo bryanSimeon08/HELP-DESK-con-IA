@@ -1,0 +1,113 @@
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Bandeja de tickets</h1>
+    <p class="text-muted small mb-0">Vista general de todas las incidencias reportadas.</p>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm" type="button" (click)="refrescar()" [disabled]="resultado.isLoading()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refrescar
+  </button>
+</div>
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+  <div class="col"><app-kpi-card icono="bi-inbox" color="primary" [valor]="kpis().abiertos" etiqueta="Abiertos" /></div>
+  <div class="col"><app-kpi-card icono="bi-exclamation-triangle" color="danger" [valor]="kpis().urgentes" [alerta]="true" etiqueta="Urgentes (alta/crítica)" /></div>
+  <div class="col"><app-kpi-card icono="bi-alarm" color="danger" [valor]="kpis().vencidos" [alerta]="true" etiqueta="Vencidos (SLA)" /></div>
+  <div class="col"><app-kpi-card icono="bi-person-dash" color="warning" [valor]="kpis().sinAsignar" [alerta]="true" etiqueta="Sin asignar" /></div>
+  <div class="col"><app-kpi-card icono="bi-check-circle" color="success" [valor]="kpis().resueltos" etiqueta="Resueltos" /></div>
+</div>
+
+<app-panel>
+  <form class="row mb-3 g-2 align-items-center" [formGroup]="filtros">
+    <div class="col-12 col-md-4">
+      <app-buscador placeholder="Buscar en título o descripción..." (buscar)="texto.set($event)" />
+    </div>
+    <div class="col-auto">
+      <select class="form-select form-select-sm" formControlName="estado" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        <option value="NUEVO">Nuevo</option>
+        <option value="EN_PROGRESO">En progreso</option>
+        <option value="RESUELTO">Resuelto</option>
+        <option value="CERRADO">Cerrado</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <select class="form-select form-select-sm" formControlName="prioridad" aria-label="Filtrar por prioridad">
+        <option value="">Todas las prioridades</option>
+        <option value="BAJA">Baja</option>
+        <option value="MEDIA">Media</option>
+        <option value="ALTA">Alta</option>
+        <option value="CRITICA">Crítica</option>
+      </select>
+    </div>
+    @if (hayFiltros()) {
+      <div class="col-auto">
+        <button class="btn btn-link btn-sm" type="button" (click)="limpiarFiltros()">
+          <i class="bi bi-x-circle me-1"></i>Limpiar filtros
+        </button>
+      </div>
+    }
+    @if (resultado.hasValue()) {
+      <div class="col-auto ms-auto text-muted small">{{ resultado.value().length }} ticket(s)</div>
+    }
+  </form>
+
+  <!-- Los 4 estados de una petición: error, cargando, vacío y con datos -->
+  @if (errorResultado()) {
+    <div class="estado-vista text-danger" role="alert">
+      <i class="bi bi-wifi-off fs-3 d-block mb-2"></i>
+      <p class="mb-2">{{ errorResultado() }}</p>
+      <button class="btn btn-outline-danger btn-sm" type="button" (click)="resultado.reload()">Reintentar</button>
+    </div>
+  } @else if (resultado.isLoading() && !resultado.hasValue()) {
+    <div class="estado-vista text-muted" role="status">
+      <span class="spinner-border spinner-border-sm me-2"></span>Cargando tickets...
+    </div>
+  } @else if (resultado.hasValue() && resultado.value().length === 0) {
+    <div class="estado-vista text-muted">
+      <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+      @if (hayFiltros()) { No hay tickets que coincidan con los filtros. } @else { Todavía no hay tickets. }
+    </div>
+  } @else if (resultado.hasValue()) {
+    <div class="table-responsive" [class.recargando]="resultado.isLoading()">
+      <table class="table sh-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Título</th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Prioridad</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Técnico</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of resultado.value(); track t.id) {
+            <tr class="sh-row" (click)="abrir(t)">
+              <td class="text-muted">#{{ t.id }}</td>
+              <td class="fw-semibold">
+                <a class="text-body" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">{{ t.titulo }}</a>
+                @if (t.vencido) {
+                  <span class="badge bg-danger-subtle text-danger ms-1" title="Superó el tiempo de resolución del SLA">
+                    <i class="bi bi-alarm"></i> Vencido
+                  </span>
+                }
+              </td>
+              <td>{{ t.categoria || '—' }}</td>
+              <td><app-prioridad-chip [prioridad]="t.prioridad" /></td>
+              <td><app-estado-badge [estado]="t.estado" /></td>
+              <td>
+                @if (t.tecnicoAsignado) {
+                  <span class="d-inline-flex align-items-center gap-1">
+                    <span class="sh-avatar-sm">{{ t.tecnicoAsignado.charAt(0) }}</span>{{ t.tecnicoAsignado }}
+                  </span>
+                } @else {
+                  <span class="text-muted small">Sin asignar</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</app-panel>

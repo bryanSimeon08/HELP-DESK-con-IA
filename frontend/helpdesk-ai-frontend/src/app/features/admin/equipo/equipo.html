@@ -1,0 +1,135 @@
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Equipo</h1>
+    <p class="text-muted small mb-0">Administra las cuentas de técnicos y administradores.</p>
+  </div>
+  <button class="btn btn-primary btn-sm" type="button" (click)="alternarFormulario()">
+    <i class="bi me-1" [class.bi-person-plus]="!mostrarFormulario()" [class.bi-x-lg]="mostrarFormulario()"></i>
+    {{ mostrarFormulario() ? 'Cerrar formulario' : 'Nuevo usuario' }}
+  </button>
+</div>
+
+@if (exito()) {
+  <app-alerta tipo="success" (cerrar)="exito.set('')">{{ exito() }}</app-alerta>
+}
+@if (error()) {
+  <app-alerta tipo="danger" (cerrar)="error.set('')">{{ error() }}</app-alerta>
+}
+
+@if (mostrarFormulario()) {
+  <app-panel titulo="Crear nuevo usuario" icono="bi-person-plus" class="d-block mb-4">
+    <form [formGroup]="form" (ngSubmit)="crear()" novalidate>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small" for="nombre">Nombre completo *</label>
+          <input id="nombre" class="form-control" formControlName="nombre" placeholder="Ej. Ana Torres"
+                 [class.is-invalid]="form.controls.nombre.invalid && form.controls.nombre.touched" />
+          <app-campo-error [control]="form.controls.nombre" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small" for="email">Correo electrónico *</label>
+          <input id="email" type="email" class="form-control" formControlName="email" placeholder="tucorreo@smarthelp.com"
+                 autocomplete="off" [class.is-invalid]="form.controls.email.invalid && form.controls.email.touched" />
+          <app-campo-error [control]="form.controls.email" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small" for="password">Contraseña temporal *</label>
+          <input id="password" type="password" class="form-control" formControlName="password" autocomplete="new-password"
+                 placeholder="Mínimo 8 caracteres, con letras y números"
+                 [class.is-invalid]="form.controls.password.invalid && form.controls.password.touched" />
+          <app-campo-error [control]="form.controls.password" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small" for="confirmar">Repite la contraseña *</label>
+          <input id="confirmar" type="password" class="form-control" formControlName="confirmarPassword" autocomplete="new-password"
+                 [class.is-invalid]="(form.controls.confirmarPassword.invalid && form.controls.confirmarPassword.touched) || noCoinciden()" />
+          <app-campo-error [control]="form.controls.confirmarPassword" />
+          @if (noCoinciden() && form.controls.confirmarPassword.valid) {
+            <div class="invalid-feedback d-block" role="alert">Las contraseñas no coinciden.</div>
+          }
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small" for="rol">Rol</label>
+          <select id="rol" class="form-select" formControlName="rol">
+            <option value="TECNICO">Técnico</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary" [disabled]="creando()">
+          @if (creando()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>Creando...
+          } @else {
+            <i class="bi bi-check2 me-1"></i>Crear usuario
+          }
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="alternarFormulario()">Cancelar</button>
+      </div>
+    </form>
+  </app-panel>
+}
+
+@if (errorLista()) {
+  <div class="text-center text-danger py-4" role="alert">
+    <p class="mb-2">{{ errorLista() }}</p>
+    <button class="btn btn-outline-danger btn-sm" type="button" (click)="usuarios.reload()">Reintentar</button>
+  </div>
+} @else if (usuarios.isLoading() && !usuarios.hasValue()) {
+  <p class="text-muted text-center py-4" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando equipo...</p>
+} @else {
+  <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col"><app-kpi-card icono="bi-people" color="primary" [valor]="kpis().tecnicos" etiqueta="Técnicos" /></div>
+    <div class="col"><app-kpi-card icono="bi-person-check" color="success" [valor]="kpis().activos" etiqueta="Activos" /></div>
+    <div class="col"><app-kpi-card icono="bi-person-dash" color="secondary" [valor]="kpis().inactivos" etiqueta="Inactivos" /></div>
+    <div class="col"><app-kpi-card icono="bi-kanban" color="info" [valor]="kpis().carga" etiqueta="Tickets en curso asignados" /></div>
+  </div>
+
+  <div class="sh-card">
+    <div class="table-responsive">
+      <table class="table table-hover sh-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col" class="ps-3">Nombre</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Tickets en curso</th>
+            <th scope="col" class="text-end pe-3">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of lista(); track u.id) {
+            <tr>
+              <td class="fw-semibold ps-3">{{ u.nombre }}</td>
+              <td class="text-muted small">{{ u.email }}</td>
+              <td><span class="sh-chip">{{ u.rol === 'ADMIN' ? 'Administrador' : 'Técnico' }}</span></td>
+              <td>
+                @if (u.activo) {
+                  <span class="badge bg-success-subtle text-success">Activo</span>
+                } @else {
+                  <span class="badge bg-secondary-subtle text-secondary">Inactivo</span>
+                }
+              </td>
+              <td>{{ u.ticketsActivos }}</td>
+              <td class="text-end pe-3">
+                @if (u.activo) {
+                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="cambiarEstado(u, false)">
+                    <i class="bi bi-person-dash me-1"></i>Desactivar
+                  </button>
+                } @else {
+                  <button class="btn btn-sm btn-outline-success" type="button" (click)="cambiarEstado(u, true)">
+                    <i class="bi bi-person-check me-1"></i>Reactivar
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="text-center text-muted py-4">Todavía no hay usuarios.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

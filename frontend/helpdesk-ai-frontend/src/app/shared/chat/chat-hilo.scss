@@ -1,0 +1,67 @@
+@use "sass:list";
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+// Colores de cada autor del chat: (fondo, texto, borde).
+$autores: (
+  "SOLICITANTE": (v.$color-fondo, v.$color-texto, transparent),
+  "TECNICO": (v.$color-primario, #fff, transparent),
+  "IA": (v.$color-ia-claro, v.$color-texto, #ddc9ff),
+);
+
+.hilo {
+  display: flex;
+  flex-direction: column;
+  gap: m.rem(12);
+  max-height: m.rem(416);
+  overflow-y: auto;
+  padding-right: m.rem(4);
+  margin-bottom: m.rem(16);
+
+  &__aviso {
+    font-size: m.rem(13);
+    color: #92400e;
+    background: #fef3c7;
+    border-radius: v.$radio;
+    padding: m.rem(4) m.rem(8);
+    margin-bottom: m.rem(8);
+  }
+}
+
+.mensaje {
+  max-width: 80%;
+  padding: m.rem(10) m.rem(14);
+  border-radius: m.rem(14);
+  font-size: m.rem(14.4);
+  line-height: 1.4;
+  align-self: flex-start;
+  border-bottom-left-radius: m.rem(3);
+  white-space: pre-line;
+
+  &__autor {
+    display: flex;
+    align-items: center;
+    gap: m.rem(5);
+    font-size: m.rem(11);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    opacity: 0.75;
+    margin-bottom: m.rem(2);
+  }
+}
+
+@each $autor, $colores in $autores {
+  .mensaje--#{$autor} {
+    background: list.nth($colores, 1);
+    color: list.nth($colores, 2);
+    border: 1px solid list.nth($colores, 3);
+  }
+}
+
+// El técnico va a la derecha (como en cualquier app de mensajería).
+.mensaje--TECNICO {
+  align-self: flex-end;
+  border-bottom-left-radius: m.rem(14);
+  border-bottom-right-radius: m.rem(3);
+}

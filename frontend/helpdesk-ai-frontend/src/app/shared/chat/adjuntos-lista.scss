@@ -1,0 +1,34 @@
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+.adjunto {
+  display: inline-flex;
+  align-items: center;
+  gap: m.rem(6);
+  max-width: m.rem(192);
+  padding: m.rem(5) m.rem(10);
+  border-radius: v.$radio;
+  background: v.$color-fondo;
+  border: 1px solid v.$color-borde;
+  font-size: m.rem(13);
+  color: v.$color-texto;
+
+  &:hover {
+    border-color: v.$color-primario;
+  }
+
+  img {
+    width: m.rem(24);
+    height: m.rem(24);
+    object-fit: cover;
+    border-radius: m.rem(5);
+  }
+
+  i {
+    color: v.$color-primario;
+  }
+
+  &__nombre {
+    @include m.truncar;
+  }
+}

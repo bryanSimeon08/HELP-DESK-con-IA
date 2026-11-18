@@ -9,7 +9,7 @@ import lombok.Setter;
 @Setter
 public class CategoriaRequest {
 
-    @NotBlank
-    @Size(max = 80)
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(min = 2, max = 80, message = "El nombre debe tener entre 2 y 80 caracteres")
     private String nombre;
 }

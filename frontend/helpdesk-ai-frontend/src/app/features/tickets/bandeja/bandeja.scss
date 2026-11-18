@@ -1,0 +1,12 @@
+@use "../../../../scss/mixins" as m;
+
+.estado-vista {
+  text-align: center;
+  padding: m.rem(28) m.rem(16);
+}
+
+// Mientras se refresca con datos en pantalla, la tabla se atenúa en vez de desaparecer.
+.recargando {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}

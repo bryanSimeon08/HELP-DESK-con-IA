@@ -1,0 +1,36 @@
+@use "../../../scss/variables" as v;
+@use "../../../scss/mixins" as m;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.kpi {
+  @include m.tarjeta(m.rem(16) m.rem(18));
+  display: flex;
+  align-items: center;
+  gap: m.rem(14);
+  height: 100%;
+
+  &--destacado {
+    border-color: v.$color-alerta;
+  }
+
+  &__icono {
+    @include m.icono-cuadrado(m.rem(44), transparent, inherit);
+    font-size: m.rem(20);
+  }
+
+  &__valor {
+    font-weight: 700;
+    font-size: m.rem(24);
+    line-height: 1.1;
+    color: v.$color-texto;
+  }
+
+  &__etiqueta {
+    font-size: m.rem(12.5);
+    color: v.$color-suave;
+  }
+}

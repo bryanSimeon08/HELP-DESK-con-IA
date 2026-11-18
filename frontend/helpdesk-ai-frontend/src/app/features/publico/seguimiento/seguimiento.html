@@ -1,0 +1,88 @@
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+    <div class="text-center mb-4">
+      <h1 class="h2 fw-bold mb-1">Seguimiento de mi ticket</h1>
+      <p class="text-muted">Ingresa el código que recibiste al crear tu solicitud.</p>
+    </div>
+
+    <div class="sh-card p-4">
+      <form class="mb-3" [formGroup]="form" (ngSubmit)="buscar()" novalidate>
+        <div class="d-flex gap-2">
+          <div class="input-group has-validation">
+            <span class="input-group-text bg-white"><i class="bi bi-hash"></i></span>
+            <input class="form-control" formControlName="codigo" aria-label="Código de seguimiento"
+                   placeholder="Pega aquí tu código de seguimiento" autocomplete="off"
+                   [class.is-invalid]="form.controls.codigo.invalid && form.controls.codigo.touched" />
+          </div>
+          <button class="btn btn-primary px-4" type="submit" [disabled]="buscando()" aria-label="Buscar">
+            @if (buscando()) {
+              <span class="spinner-border spinner-border-sm"></span>
+            } @else {
+              <i class="bi bi-search"></i>
+            }
+          </button>
+        </div>
+        <app-campo-error [control]="form.controls.codigo" />
+      </form>
+
+      @if (error()) {
+        <app-alerta tipo="danger" (cerrar)="error.set('')">{{ error() }}</app-alerta>
+      }
+
+      @if (ticket(); as t) {
+        <div class="border-top pt-3">
+          <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+            <h2 class="h5 fw-bold mb-0">{{ t.titulo }}</h2>
+            <app-estado-badge [estado]="t.estado" />
+          </div>
+          <p class="text-muted">{{ t.descripcion }}</p>
+
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="sh-chip"><i class="bi bi-tag"></i>{{ t.categoria || 'Sin categoría' }}</span>
+            <app-prioridad-chip [prioridad]="t.prioridad" [icono]="true" />
+            <span class="sh-chip"><i class="bi bi-person-gear"></i>{{ t.tecnicoAsignado || 'Técnico pendiente' }}</span>
+          </div>
+
+          <p class="text-muted small mb-3">
+            <i class="bi bi-clock-history me-1"></i>Creado el {{ t.fechaCreacion | fecha }}
+          </p>
+
+          <hr />
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h6 fw-bold mb-0"><i class="bi bi-chat-dots me-1"></i>Conversación</h3>
+            @if (!t.tecnicoAsignado) {
+              <span class="small text-muted"><i class="bi bi-robot me-1"></i>Te responde la IA</span>
+            }
+          </div>
+
+          <app-chat-hilo
+            [comentarios]="vivo.comentarios()"
+            [enVivo]="vivo.enVivo()"
+            vista="publico"
+            vacio="Escríbenos si quieres agregar más detalles o hacer una pregunta."
+          />
+
+          <app-adjuntos-lista [adjuntos]="vivo.adjuntos()" />
+
+          @if (t.estado !== 'CERRADO') {
+            <div class="mb-4">
+              <app-chat-entrada
+                [enviando]="enviando()"
+                [subiendo]="subiendo()"
+                (enviar)="enviarMensaje($event)"
+                (archivo)="subirArchivo($event)"
+              />
+            </div>
+          } @else {
+            <p class="small text-muted"><i class="bi bi-lock me-1"></i>Este ticket está cerrado.</p>
+          }
+
+          @if (resuelto()) {
+            <app-calificacion [ticket]="t" (calificado)="ticket.set($event)" />
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,138 @@
+<a routerLink="/tickets" class="btn btn-sm btn-outline-secondary mb-3">
+  <i class="bi bi-arrow-left me-1"></i>Volver a la bandeja
+</a>
+
+@if (cargando()) {
+  <p class="text-muted" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando ticket...</p>
+} @else if (errorCarga()) {
+  <app-alerta tipo="danger" [cerrable]="false">{{ errorCarga() }}</app-alerta>
+} @else if (ticket(); as t) {
+  @if (exito()) {
+    <app-alerta tipo="success" (cerrar)="exito.set('')">{{ exito() }}</app-alerta>
+  }
+  @if (error()) {
+    <app-alerta tipo="danger" (cerrar)="error.set('')">{{ error() }}</app-alerta>
+  }
+
+  <div class="row g-3">
+    <!-- Columna principal: ticket + conversación -->
+    <div class="col-lg-7 d-flex flex-column gap-3">
+      <app-panel>
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+          <h1 class="h4 fw-bold mb-0">#{{ t.id }} · {{ t.titulo }}</h1>
+          <div class="d-flex flex-column align-items-end gap-1">
+            <app-estado-badge [estado]="t.estado" />
+            @if (t.vencido) {
+              <span class="badge bg-danger-subtle text-danger"><i class="bi bi-alarm"></i> SLA vencido</span>
+            }
+          </div>
+        </div>
+        <p class="text-muted mb-3">{{ t.descripcion }}</p>
+
+        <div class="d-flex flex-wrap gap-2">
+          <span class="sh-chip"><i class="bi bi-tag"></i>{{ t.categoria || 'Sin categoría' }}</span>
+          <app-prioridad-chip [prioridad]="t.prioridad" [icono]="true" />
+          <span class="sh-chip"><i class="bi bi-person-gear"></i>{{ t.tecnicoAsignado || 'Sin asignar' }}</span>
+          <span class="sh-chip" title="Código de seguimiento"><i class="bi bi-hash"></i>{{ t.codigoSeguimiento }}</span>
+          <span class="sh-chip"><i class="bi bi-calendar-plus"></i>{{ t.fechaCreacion | fecha: 'corta' }}</span>
+          @if (t.slaVencimiento) {
+            <span class="sh-chip"><i class="bi bi-clock-history"></i>Vence: {{ t.slaVencimiento | fecha: 'corta' }}</span>
+          }
+        </div>
+      </app-panel>
+
+      <app-panel titulo="Conversación" icono="bi-chat-dots">
+        @if (!t.tecnicoAsignado) {
+          <span acciones class="small text-muted"><i class="bi bi-robot me-1"></i>La IA está respondiendo</span>
+        }
+
+        <app-chat-hilo
+          [comentarios]="vivo.comentarios()"
+          [enVivo]="vivo.enVivo()"
+          vista="tecnico"
+          vacio="Todavía no hay mensajes en este ticket."
+        />
+
+        @if (!t.tecnicoAsignado && !cerrado()) {
+          <button class="btn btn-outline-primary btn-sm mb-3" type="button" (click)="tomar()">
+            <i class="bi bi-hand-index-thumb me-1"></i>Tomar este ticket
+          </button>
+        }
+
+        <app-adjuntos-lista [adjuntos]="vivo.adjuntos()" />
+
+        @if (!cerrado()) {
+          <app-chat-entrada
+            placeholder="Escribe un comentario para el solicitante..."
+            [enviando]="enviando()"
+            [subiendo]="subiendo()"
+            (enviar)="comentar($event)"
+            (archivo)="subirArchivo($event)"
+          />
+        }
+      </app-panel>
+    </div>
+
+    <!-- Columna lateral: IA + acciones -->
+    <div class="col-lg-5 d-flex flex-column gap-3">
+      <app-panel-ia
+        [analisis]="analisis()"
+        [cargando]="cargandoIa()"
+        (feedback)="darFeedback($event)"
+        (reanalizar)="reanalizar()"
+      />
+
+      @if (auth.esAdmin() && !cerrado()) {
+        <app-panel titulo="Asignar técnico" icono="bi-person-plus">
+          @if (tecnicos().length === 0) {
+            <p class="text-muted small mb-0">No hay técnicos activos registrados todavía.</p>
+          } @else {
+            <form [formGroup]="formAsignar" (ngSubmit)="asignar()" novalidate>
+              <div class="input-group input-group-sm has-validation">
+                <select class="form-select" formControlName="tecnicoId" aria-label="Técnico"
+                        [class.is-invalid]="formAsignar.controls.tecnicoId.invalid && formAsignar.controls.tecnicoId.touched">
+                  <option [ngValue]="null">Selecciona un técnico</option>
+                  @for (tec of tecnicos(); track tec.id) {
+                    <option [ngValue]="tec.id">{{ tec.nombre }} ({{ tec.ticketsActivos }} en curso)</option>
+                  }
+                </select>
+                <button class="btn btn-outline-primary" type="submit" [disabled]="asignando()">Asignar</button>
+              </div>
+              <app-campo-error [control]="formAsignar.controls.tecnicoId" />
+            </form>
+          }
+        </app-panel>
+      }
+
+      <app-panel titulo="Cambiar estado" icono="bi-arrow-repeat">
+        @if (cerrado()) {
+          <p class="text-muted small mb-0">
+            <i class="bi bi-lock me-1"></i>El ticket está cerrado: ya no se puede cambiar su estado.
+          </p>
+        } @else {
+          <form [formGroup]="formEstado" (ngSubmit)="cambiarEstado()" novalidate>
+            <label class="form-label small" for="nuevoEstado">Nuevo estado</label>
+            <select id="nuevoEstado" class="form-select form-select-sm mb-2" formControlName="nuevoEstado">
+              @for (estado of permitidos(); track estado) {
+                <option [ngValue]="estado">{{ etiquetaDestino(t.estado, estado) }}</option>
+              }
+            </select>
+
+            @if (requiereSolucion()) {
+              <label class="form-label small" for="solucion">Solución aplicada *</label>
+              <textarea id="solucion" class="form-control form-control-sm" rows="3" formControlName="comentarioSolucion"
+                        placeholder="Describe qué se hizo para resolverlo. El solicitante lo verá en el chat."
+                        [class.is-invalid]="formEstado.controls.comentarioSolucion.invalid && formEstado.controls.comentarioSolucion.touched"></textarea>
+              <app-campo-error [control]="formEstado.controls.comentarioSolucion" />
+            }
+
+            <button class="btn btn-primary btn-sm w-100 mt-2" type="submit" [disabled]="guardandoEstado()">
+              @if (guardandoEstado()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+              Actualizar estado
+            </button>
+          </form>
+        }
+      </app-panel>
+    </div>
+  </div>
+}
