@@ -50,15 +50,14 @@ src/
 
 | Semana | Tema | Dónde |
 |---|---|---|
-| 11 | Formularios reactivos: `FormBuilder`, `Validators`, validadores propios y de grupo, `markAllAsTouched`, mostrar errores solo si el campo fue tocado | `features/publico/crear-ticket`, `features/admin/equipo` (contraseña + confirmación), `core/validators/validadores.ts`, `shared/campo-error` |
-| 11 | Validación condicional (la solución es obligatoria solo al resolver o cerrar) | `features/tickets/detalle-ticket/detalle-ticket.ts` (`ajustarValidacionSolucion`) |
-| 12 | Comunicación entre componentes: `input()` / `input.required()`, `output()`, `model()` (enlace en dos sentidos), `viewChild()`, `ng-content` (con `select`) | `shared/panel` (ng-content), `shared/estrellas` (model), `shared/chat/chat-entrada` (output + `limpiar()` vía viewChild), `shared/buscador` (viewChild desde la bandeja), `features/publico/seguimiento/calificacion.ts` |
-| 12 | SASS: parciales con `@use`, variables, mapas, `@each`, mixins, funciones (`rem()`), `@extend`, módulos `sass:list` / `sass:math` / `sass:color`, BEM | `src/scss/*`, `styles.scss`, `estado-badge.scss`, `chat-hilo.scss`, `navbar.scss` |
-| 13 | Rutas: lazy loading (`loadComponent`), rutas hijas, `title` (fijo y dinámico con `ResolveFn`), `TitleStrategy`, parámetros como `input()` (`:id`, `?codigo=`, `?volver=`), comodín `**` (404) y página 403 | `app.routes.ts`, `core/titulo-pagina.ts`, `features/errores/*` |
-| 13 | Errores del backend en el formulario: cada clave de `errores` (400/409) se marca en su campo; mensajes por código HTTP | `core/utils/errores-formulario.ts`, `core/utils/mensaje-error.ts` |
-| 14 | `HttpClient` tipado en servicios, interceptores funcionales, `HttpContextToken`, renovación del JWT con el refresh token | `core/services/*`, `core/interceptors/interceptores.ts`, `core/services/auth.service.ts` |
-| 14 | `httpResource` con los 4 estados (cargando, error, vacío, datos) y `reload()` | `features/tickets/bandeja`, `features/admin/dashboard`, `equipo`, `categorias`, `features/cuenta/mi-cuenta` |
-| 14 | Guards (`CanActivateFn`) por sesión y por rol, sesión en `sessionStorage` | `core/guards/guards.ts`, `core/services/auth.service.ts` |
+| 11 | Angular: componentes standalone, interpolación, `[propiedad]`, `(evento)`, signals, `computed`, `@if` / `@for` con `track` / `@switch`, componente reutilizable con `input()` | `shared/estado-badge` (`@switch`), `shared/prioridad-chip`, `shared/kpi-card`, `features/tickets/bandeja` (`@for`, `computed`) |
+| 11 | SASS: variables, anidamiento, parciales con `@use`, mixins, funciones (`rem()`), mapas y `@each`, `@extend`, módulos `sass:list` / `sass:math` / `sass:color`, BEM, tema de Bootstrap | `src/scss/_variables.scss`, `src/scss/_mixins.scss`, `styles.scss`, `estado-badge.scss`, `chat-hilo.scss`, `navbar.scss` |
+| 12 | Rutas: lazy loading (`loadComponent`), rutas hijas, parámetros como `input()` (`:id`, `?codigo=`, `?volver=`), `title` fijo y dinámico (`ResolveFn`, `TitleStrategy`), guards por sesión y por rol, 404 (`**`) y `/prohibido` | `app.routes.ts`, `app.config.ts`, `core/titulo-pagina.ts`, `core/guards/guards.ts`, `features/errores/*` |
+| 12 | Comunicación entre componentes: `input()` / `input.required()`, `output()`, `model()`, `viewChild()`, `ng-content` (con `select`), servicio compartido con signals | `shared/panel` (ng-content), `shared/estrellas` (model), `shared/chat/chat-entrada` (output + `limpiar()` vía viewChild), `shared/buscador`, `features/publico/seguimiento/calificacion.ts`, `core/services/auth.service.ts` |
+| 13 | Formularios reactivos: `FormBuilder`, `Validators`, validadores propios y de grupo, validación condicional, `markAllAsTouched`, error bajo cada campo solo si fue tocado | `features/publico/crear-ticket`, `features/admin/equipo`, `features/tickets/detalle-ticket`, `core/validators/validadores.ts`, `shared/campo-error` |
+| 13 | Errores del backend en el formulario: cada clave de `errores` (400/409) se marca en su campo con `setErrors({ servidor })` | `core/utils/errores-formulario.ts`, `core/utils/mensaje-error.ts` (backend: `GlobalExceptionHandler`, DTO con `@Valid`) |
+| 14 | `HttpClient` tipado en servicios, URL en `environment`, interceptores funcionales (Bearer, carga, 401 → renueva el token, 403 → `/prohibido`), sesión en `sessionStorage` | `core/services/*`, `core/interceptors/interceptores.ts`, `core/services/auth.service.ts`, `src/environments/*` |
+| 14 | `httpResource` con los 4 estados (cargando, error con "Reintentar", vacío, datos) y "Mi cuenta" con `GET /api/perfil` | `features/tickets/bandeja`, `features/admin/dashboard`, `equipo`, `categorias`, `features/cuenta/mi-cuenta` |
 
 ## Notas
 
