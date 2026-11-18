@@ -3,6 +3,7 @@ package com.helpdeskai.tickets.dto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -15,5 +16,6 @@ public class CalificarSatisfaccionRequest {
     @Max(5)
     private Integer calificacion;
 
+    @Size(max = 1000, message = "El comentario admite como máximo 1000 caracteres")
     private String comentario;
 }

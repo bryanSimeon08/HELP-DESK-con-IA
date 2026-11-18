@@ -10,6 +10,10 @@ frontend/helpdesk-ai-frontend/dist/
 *.env.local
 CONTRA BD SUPA.txt
 
+# Datos locales: adjuntos subidos y respaldos de la base (contienen datos personales)
+backend/helpdesk-ai-backend/adjuntos/
+database/respaldo-*.sql
+
 # OS
 .DS_Store
 Thumbs.db

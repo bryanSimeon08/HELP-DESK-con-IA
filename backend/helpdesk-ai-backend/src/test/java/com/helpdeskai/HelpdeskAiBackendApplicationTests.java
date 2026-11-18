@@ -3,7 +3,7 @@ package com.helpdeskai;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-// Levanta el contexto completo sobre H2 en memoria (no necesita la base de datos de Supabase).
+// Levanta el contexto completo sobre H2 en memoria (no necesita PostgreSQL).
 @SpringBootTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:contexto;DB_CLOSE_DELAY=-1",
 		"spring.datasource.username=sa",

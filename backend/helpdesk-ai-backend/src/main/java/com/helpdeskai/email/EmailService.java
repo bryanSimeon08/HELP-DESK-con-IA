@@ -8,7 +8,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
+/**
+ * Correos al solicitante. Todo texto que escribió una persona (nombre, título, solución)
+ * se escapa antes de meterlo en el HTML: el formulario de tickets es público, y sin esto
+ * alguien podría poner etiquetas o enlaces propios en un correo que sale desde nuestra cuenta.
+ */
 @Service
 @RequiredArgsConstructor
 public class EmailService {
@@ -29,28 +35,10 @@ public class EmailService {
             return;
         }
 
-        String enlace = frontendUrl + "/seguimiento?codigo=" + codigoSeguimiento;
-        String html = """
-                <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
-                  <h2 style="color:#1b6fc4;">SmartHelp</h2>
-                  <p>Hola %s,</p>
-                  <p>Recibimos tu solicitud: <strong>%s</strong></p>
-                  <p>Tu código de seguimiento es:</p>
-                  <p style="font-size: 20px; font-weight: bold; background:#e8f1fb; color:#0f4c87; padding:10px 16px; border-radius:8px; display:inline-block;">%s</p>
-                  <p>Puedes consultar el estado de tu ticket en cualquier momento aquí:</p>
-                  <p><a href="%s" style="color:#1b6fc4;">%s</a></p>
-                  <p style="color:#64748b; font-size: 13px; margin-top: 24px;">Este correo fue generado automáticamente por SmartHelp.</p>
-                </div>
-                """.formatted(nombreSolicitante, tituloTicket, codigoSeguimiento, enlace, enlace);
+        String html = htmlCodigoSeguimiento(nombreSolicitante, tituloTicket, codigoSeguimiento, enlaceSeguimiento(codigoSeguimiento));
 
         try {
-            MimeMessage mensaje = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensaje, "UTF-8");
-            helper.setFrom(remitente);
-            helper.setTo(destinatario);
-            helper.setSubject("Tu ticket fue registrado — código " + codigoSeguimiento);
-            helper.setText(html, true);
-            mailSender.send(mensaje);
+            enviar(destinatario, "Tu ticket fue registrado — código " + codigoSeguimiento, html);
             log.info("Correo de seguimiento enviado a {}", destinatario);
         } catch (Exception e) {
             log.warn("No se pudo enviar el correo de seguimiento a {}. El ticket sigue creado normalmente.", destinatario, e);
@@ -64,18 +52,49 @@ public class EmailService {
             return;
         }
 
-        String enlace = frontendUrl + "/seguimiento?codigo=" + codigoSeguimiento;
+        String html = htmlCambioEstado(nombreSolicitante, tituloTicket, estadoNuevo, comentarioSolucion,
+                enlaceSeguimiento(codigoSeguimiento));
+
+        try {
+            enviar(destinatario, "Actualización de tu ticket — " + enUnaLinea(tituloTicket), html);
+            log.info("Correo de cambio de estado ({}) enviado a {}", estadoNuevo, destinatario);
+        } catch (Exception e) {
+            log.warn("No se pudo enviar el correo de cambio de estado a {}.", destinatario, e);
+        }
+    }
+
+    // ---------- Contenido (package-private para poder probarlo sin enviar correos) ----------
+
+    static String htmlCodigoSeguimiento(String nombreSolicitante, String tituloTicket, String codigoSeguimiento, String enlace) {
+        return """
+                <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
+                  <h2 style="color:#1b6fc4;">SmartHelp</h2>
+                  <p>Hola %s,</p>
+                  <p>Recibimos tu solicitud: <strong>%s</strong></p>
+                  <p>Tu código de seguimiento es:</p>
+                  <p style="font-size: 20px; font-weight: bold; background:#e8f1fb; color:#0f4c87; padding:10px 16px; border-radius:8px; display:inline-block;">%s</p>
+                  <p>Puedes consultar el estado de tu ticket en cualquier momento aquí:</p>
+                  <p><a href="%s" style="color:#1b6fc4;">%s</a></p>
+                  <p style="color:#64748b; font-size: 13px; margin-top: 24px;">Este correo fue generado automáticamente por SmartHelp.</p>
+                </div>
+                """.formatted(esc(nombreSolicitante), esc(tituloTicket), esc(codigoSeguimiento), esc(enlace), esc(enlace));
+    }
+
+    static String htmlCambioEstado(String nombreSolicitante, String tituloTicket, String estadoNuevo,
+                                   String comentarioSolucion, String enlace) {
         String mensajeEstado = switch (estadoNuevo) {
             case "EN_PROGRESO" -> "Un técnico ya está atendiendo tu ticket.";
             case "RESUELTO" -> "¡Buenas noticias! Tu ticket fue marcado como resuelto.";
             case "CERRADO" -> "Tu ticket fue cerrado.";
-            default -> "El estado de tu ticket cambió a " + estadoNuevo + ".";
+            default -> "El estado de tu ticket cambió a " + esc(estadoNuevo) + ".";
         };
+        // Se respetan los saltos de línea que escribió el técnico, ya con el texto escapado.
         String bloqueSolucion = (comentarioSolucion != null && !comentarioSolucion.isBlank())
-                ? "<p><strong>Solución documentada por el técnico:</strong></p><p style=\"background:#f6f7fb; padding:10px 16px; border-radius:8px;\">%s</p>".formatted(comentarioSolucion)
+                ? "<p><strong>Solución documentada por el técnico:</strong></p><p style=\"background:#f6f7fb; padding:10px 16px; border-radius:8px;\">%s</p>"
+                        .formatted(esc(comentarioSolucion).replace("\n", "<br>"))
                 : "";
 
-        String html = """
+        return """
                 <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
                   <h2 style="color:#1b6fc4;">SmartHelp</h2>
                   <p>Hola %s,</p>
@@ -86,19 +105,29 @@ public class EmailService {
                   <p><a href="%s" style="color:#1b6fc4;">%s</a></p>
                   <p style="color:#64748b; font-size: 13px; margin-top: 24px;">Este correo fue generado automáticamente por SmartHelp.</p>
                 </div>
-                """.formatted(nombreSolicitante, mensajeEstado, tituloTicket, bloqueSolucion, enlace, enlace);
+                """.formatted(esc(nombreSolicitante), mensajeEstado, esc(tituloTicket), bloqueSolucion, esc(enlace), esc(enlace));
+    }
 
-        try {
-            MimeMessage mensaje = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensaje, "UTF-8");
-            helper.setFrom(remitente);
-            helper.setTo(destinatario);
-            helper.setSubject("Actualización de tu ticket — " + tituloTicket);
-            helper.setText(html, true);
-            mailSender.send(mensaje);
-            log.info("Correo de cambio de estado ({}) enviado a {}", estadoNuevo, destinatario);
-        } catch (Exception e) {
-            log.warn("No se pudo enviar el correo de cambio de estado a {}.", destinatario, e);
-        }
+    private String enlaceSeguimiento(String codigoSeguimiento) {
+        return frontendUrl + "/seguimiento?codigo=" + codigoSeguimiento;
+    }
+
+    private void enviar(String destinatario, String asunto, String html) throws Exception {
+        MimeMessage mensaje = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mensaje, "UTF-8");
+        helper.setFrom(remitente);
+        helper.setTo(destinatario);
+        helper.setSubject(asunto);
+        helper.setText(html, true);
+        mailSender.send(mensaje);
+    }
+
+    private static String esc(String texto) {
+        return texto == null ? "" : HtmlUtils.htmlEscape(texto, "UTF-8");
+    }
+
+    /** El asunto de un correo no puede llevar saltos de línea. */
+    private static String enUnaLinea(String texto) {
+        return texto == null ? "" : texto.replaceAll("[\\r\\n]+", " ").trim();
     }
 }

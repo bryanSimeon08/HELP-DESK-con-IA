@@ -12,9 +12,9 @@ export default function DetalleTicket() {
   const ticketId = Number(useParams().id);
   const { esAdmin } = useAuth();
 
-  const vivo = useTicketEnVivo(ticketId);
-
   const [ticket, setTicket] = useState<Ticket | null>(null);
+  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null);
+
   const [analisisIa, setAnalisisIa] = useState<AnalisisIa | null>(null);
   const [tecnicos, setTecnicos] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -41,6 +41,7 @@ export default function DetalleTicket() {
   }, [ticketId]);
 
   useEffect(() => {
+    setTicket(null); // suelta el canal en vivo del ticket anterior antes de cargar el nuevo
     setCargando(true);
     cargar();
 
@@ -120,12 +121,16 @@ export default function DetalleTicket() {
       })
       .catch(() => setError('No se pudo tomar el ticket.'));
 
+  const requiereSolucion = nuevoEstado === 'RESUELTO' || nuevoEstado === 'CERRADO';
+
   const cambiarEstado = () => {
     setError(null);
     ticketApi
-      .cambiarEstado(ticketId, { nuevoEstado, comentarioSolucion: comentarioSolucion || undefined })
+      // La solución solo se envía si el estado la pide (el backend la guarda en el chat).
+      .cambiarEstado(ticketId, { nuevoEstado, comentarioSolucion: requiereSolucion ? comentarioSolucion || undefined : undefined })
       .then((t) => {
         actualizarTicket(t);
+        setComentarioSolucion('');
         setMensajeExito('Estado actualizado.');
       })
       .catch((err) =>
@@ -305,10 +310,11 @@ export default function DetalleTicket() {
                   <option value="CERRADO">Cerrado</option>
                 </select>
 
-                {(nuevoEstado === 'RESUELTO' || nuevoEstado === 'CERRADO') && (
+                {requiereSolucion && (
                   <textarea
                     className="form-control form-control-sm mb-2"
                     rows={3}
+                    maxLength={5000}
                     placeholder="Describe la solución aplicada (obligatorio)"
                     value={comentarioSolucion}
                     onChange={(e) => setComentarioSolucion(e.target.value)}

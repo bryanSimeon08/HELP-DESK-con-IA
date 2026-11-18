@@ -16,7 +16,7 @@ export default function Seguimiento() {
   const [enviando, setEnviando] = useState(false);
   const [subiendoArchivo, setSubiendoArchivo] = useState(false);
 
-  const vivo = useTicketEnVivo(ticket?.id ?? null);
+  const vivo = useTicketEnVivo(ticket?.codigoSeguimiento ?? null);
 
   const buscar = async (codigoBuscado: string) => {
     const limpio = codigoBuscado.trim();
@@ -54,8 +54,8 @@ export default function Seguimiento() {
     try {
       vivo.agregarComentario(await ticketApi.comentarPublico(ticket.codigoSeguimiento, mensaje));
       return true;
-    } catch {
-      setError('No se pudo enviar el mensaje.');
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo enviar el mensaje.'));
       return false;
     } finally {
       setEnviando(false);
@@ -199,6 +199,7 @@ function CalificacionSatisfaccion({ ticket, onCalificado, onError }: Calificacio
               <input
                 className="form-control form-control-sm"
                 style={{ maxWidth: '20rem' }}
+                maxLength={1000}
                 placeholder="Cuéntanos más (opcional)"
                 value={comentario}
                 onChange={(e) => setComentario(e.target.value)}

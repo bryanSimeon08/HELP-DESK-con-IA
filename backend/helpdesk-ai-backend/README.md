@@ -1,37 +1,78 @@
 # SmartHelp — Backend (Spring Boot)
 
-API REST + WebSocket del sistema de gestión de incidencias. Conectado a
-PostgreSQL (Supabase) vía el **connection pooler** (Supavisor, modo
-transaction, puerto 6543) — la conexión directa (`db.*.supabase.co`) no
-funciona en redes sin IPv6.
+API REST + WebSocket del sistema de gestión de incidencias, sobre **PostgreSQL**
+(por defecto, la base `helpdesk` del PostgreSQL instalado en tu PC). Los adjuntos
+se guardan en una carpeta del servidor.
 
 ## Requisitos
 
 - Java 17+ (probado con Java 20)
+- PostgreSQL 13+ (probado con PostgreSQL 18 en Windows)
 - No hace falta tener Maven instalado: el proyecto incluye el Maven Wrapper (`mvnw` / `mvnw.cmd`)
 
 ## Variables de entorno
 
-Todo el equipo comparte el mismo proyecto de Supabase, la misma cuenta de
-Gmail y la misma API key de Gemini — pide estos valores reales a quien
-administre el proyecto (no van en este repositorio).
+Van en `backend/helpdesk-ai-backend/.env` (está en `.gitignore`, **nunca se sube**).
+`database/crear-bd-local.ps1` escribe solas las de la base y `JWT_SECRET`; la cuenta de
+Gmail y la API key de Gemini pídelas a quien administre el proyecto.
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
-| `DB_PASSWORD` | Sí | Contraseña de la base de datos (Supabase) |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Sí | Conexión a PostgreSQL. Por defecto `jdbc:postgresql://localhost:5432/helpdesk`, usuario `helpdesk` |
+| `JWT_SECRET` | Sí | Clave HS256 **en Base64** de al menos 256 bits (`openssl rand -base64 32`). **No tiene valor por defecto**: sin ella el backend no arranca (`levantar-backend.ps1` usa una temporal si falta) |
 | `GEMINI_API_KEY` | Sí (para que la IA funcione) | API key de Google AI Studio |
 | `MAIL_USERNAME` | No | Correo de Gmail remitente. Si se omite, el sistema simplemente no envía correos (no falla) |
 | `MAIL_PASSWORD` | No (requerida si se define `MAIL_USERNAME`) | Contraseña de aplicación de Gmail (no la contraseña normal) |
-| `SUPABASE_URL` | No | URL del proyecto de Supabase, para subir adjuntos |
-| `SUPABASE_SERVICE_KEY` | No (requerida si se define `SUPABASE_URL`) | Secret key de Supabase (Project Settings → API). Si se omite, la carga de adjuntos queda deshabilitada sin afectar el resto |
-| `JWT_SECRET` | En producción | Clave HS256 **en Base64** de al menos 256 bits (`openssl rand -base64 32`). Tiene un valor por defecto solo para desarrollo |
+| `STORAGE_DIR` | No | Carpeta de los adjuntos. Por defecto `adjuntos/` junto al backend |
+| `BACKEND_URL` | No | URL pública del backend, para armar el enlace de los adjuntos. Por defecto `http://localhost:8080` |
 | `JWT_EXPIRATION_MS` / `JWT_REFRESH_EXPIRATION_MS` | No | Vigencia del access token (15 min) y del refresh token (7 días) |
-| `DB_URL`, `DB_USER` | No | Ya apuntan por defecto al pooler del proyecto compartido |
 
-## Levantar TODO en local, sin Supabase (recomendado para probar)
+## Levantar el proyecto (forma recomendada)
+
+1. **Una sola vez**, crea la base (pide la clave del usuario `postgres` que elegiste al instalar PostgreSQL):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File database\crear-bd-local.ps1
+   ```
+
+   Crea el usuario y la base `helpdesk`, carga `database/schema.sql` con los usuarios de prueba
+   y guarda `DB_URL`, `DB_USER`, `DB_PASSWORD` y `JWT_SECRET` en el `.env`. No borra nada: si la
+   base ya tiene tablas, no la toca.
+
+2. Agrega al `.env` las claves de Gemini y Gmail (opcionales):
+
+   ```
+   GEMINI_API_KEY=tu-api-key-de-google-ai-studio
+   MAIL_USERNAME=correo@gmail.com
+   MAIL_PASSWORD=contraseña-de-aplicacion-de-gmail
+   ```
+
+   Sin `GEMINI_API_KEY` la IA no clasifica ni responde en el chat (el ticket queda "pendiente de
+   análisis"). Sin `MAIL_*` no se envían correos. Todo lo demás funciona igual.
+
+3. Levanta el backend (carga el `.env` y muestra qué claves están configuradas, sin mostrar sus valores):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File backend\helpdesk-ai-backend\levantar-backend.ps1
+   ```
+
+### Traer los datos del antiguo proyecto de Supabase
+
+El proyecto empezó en Supabase. Para copiar sus tablas, datos y adjuntos a la base local:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File database\crear-bd-local.ps1 -SinEsquema   # base vacía
+powershell -ExecutionPolicy Bypass -File database\migrar-desde-supabase.ps1
+```
+
+Necesita que el proyecto de Supabase esté activo (si está pausado, reanúdalo desde su dashboard)
+y toma su clave de `CONTRA BD SUPA.txt`. Deja un respaldo en `database/respaldo-supabase-*.sql`
+(con datos personales, por eso está en `.gitignore`).
+
+## Levantar TODO sin instalar PostgreSQL
 
 Usa un **PostgreSQL embebido** (se descarga como dependencia de Maven, no hay que instalar nada)
-con el mismo `database/schema.sql`, más los usuarios de prueba de abajo. No toca la base compartida.
+con el mismo `database/schema.sql`, más los usuarios de prueba de abajo. No toca tu base real.
 
 ```bash
 # Terminal 1 — base de datos local en localhost:5433 (datos en target/pg-local)
@@ -54,58 +95,21 @@ manual" y no se envían correos.
 ./mvnw test
 ```
 
-No necesitan Supabase: corren sobre H2 en memoria. Incluyen consultas JPQL, el DAO con
-EntityManager, rollback de `@Transactional`, `JwtService` (firma, vencimiento, claims) y la
-cadena de seguridad completa (401/403, token alterado/vencido, refresh token).
+No necesitan PostgreSQL: corren sobre H2 en memoria. Incluyen consultas JPQL, el DAO con
+EntityManager, rollback de `@Transactional`, `JwtService` (firma, vencimiento, claims), la
+cadena de seguridad completa (401/403, token alterado/vencido, refresh token), el filtro de
+canales WebSocket, el límite de peticiones públicas, el escape de los correos y los adjuntos.
 
 Para probar a mano en **Postman**: importar `docs/SmartHelp.postman_collection.json` y usar
 *Run collection* (los requests guardan el token en variables y validan el código HTTP esperado).
 
-## Levantar el proyecto con Supabase (forma recomendada)
-
-1. Crea el archivo `backend/helpdesk-ai-backend/.env` (está en `.gitignore`, **nunca se sube**):
-
-   ```
-   DB_PASSWORD=contraseña-de-la-base-de-supabase
-   GEMINI_API_KEY=tu-api-key-de-google-ai-studio
-   SUPABASE_URL=https://jqpxcdcrwxduzwdhqfjh.supabase.co
-   SUPABASE_SERVICE_KEY=secret-key-de-supabase
-   MAIL_USERNAME=correo@gmail.com
-   MAIL_PASSWORD=contraseña-de-aplicacion-de-gmail
-   ```
-
-   Solo `DB_PASSWORD` es obligatoria (si falta, el script la toma de `CONTRA BD SUPA.txt`).
-   Sin `GEMINI_API_KEY` la IA no clasifica ni responde en el chat (Google responde 403 y la
-   API devuelve 502 "El servicio externo no está disponible").
-
-2. Ejecuta el script, que carga el `.env` y muestra qué claves están configuradas (sin mostrar sus valores):
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File backend\helpdesk-ai-backend\levantar-backend.ps1
-   ```
-
-## Levantar el proyecto con Supabase manualmente (PowerShell)
-
-```powershell
-$env:DB_PASSWORD = "TU_PASSWORD_AQUI"
-$env:GEMINI_API_KEY = "TU_GEMINI_API_KEY_AQUI"
-$env:MAIL_USERNAME = "correo@gmail.com"
-$env:MAIL_PASSWORD = "contraseña-de-aplicacion-de-16-caracteres"
-$env:SUPABASE_URL = "https://jqpxcdcrwxduzwdhqfjh.supabase.co"
-$env:SUPABASE_SERVICE_KEY = "TU_SUPABASE_SECRET_KEY_AQUI"
-.\mvnw.cmd spring-boot:run
-```
-
-## Levantar el proyecto con Supabase (Git Bash / macOS / Linux)
+## Levantar sin el script (Git Bash / macOS / Linux)
 
 ```bash
-DB_PASSWORD='TU_PASSWORD_AQUI' \
+DB_PASSWORD='CLAVE_DEL_USUARIO_HELPDESK' \
+JWT_SECRET="$(openssl rand -base64 32)" \
 GEMINI_API_KEY='TU_GEMINI_API_KEY_AQUI' \
-MAIL_USERNAME='correo@gmail.com' \
-MAIL_PASSWORD='contraseña-de-aplicacion-de-16-caracteres' \
-SUPABASE_URL='https://jqpxcdcrwxduzwdhqfjh.supabase.co' \
-SUPABASE_SERVICE_KEY='TU_SUPABASE_SECRET_KEY_AQUI' \
-./mvnw.cmd spring-boot:run
+./mvnw spring-boot:run
 ```
 
 La API queda en `http://localhost:8080`. Swagger UI: `http://localhost:8080/swagger-ui.html`.
@@ -117,7 +121,7 @@ admin@helpdeskai.com     / Admin123!   (rol ADMIN)
 tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 ```
 
-(Son los que crea `BaseDatosLocal` en la base local. Rotar estas contraseñas antes de producción.)
+(Los crean `database/crear-bd-local.ps1` y `BaseDatosLocal`. Cambiar estas contraseñas antes de usar datos reales.)
 
 ## Endpoints principales
 
@@ -145,7 +149,12 @@ tecnico@helpdeskai.com   / Tecnico123! (rol TECNICO)
 | GET | `/api/categorias`, `/api/categorias/{id}` | Público | Listar / leer categorías |
 | POST, PUT, DELETE | `/api/categorias(/{id})` | JWT (ADMIN) | CRUD de categorías (DAO con `EntityManager`) |
 | GET | `/api/dashboard/resumen` | JWT (ADMIN) | Indicadores agregados |
-| WS | `/ws` → `/topic/tickets/{id}(/adjuntos)` | — | Chat y adjuntos en tiempo real (STOMP/SockJS) |
+| GET | `/archivos/tickets/{id}/{uuid}.{ext}` | Público (URL imposible de adivinar) | Descargar un adjunto guardado en disco |
+| WS | `/ws` → `/topic/seguimiento/{codigo}(/adjuntos)` | Código de seguimiento | Chat y adjuntos en tiempo real (STOMP/SockJS). Solo se permite suscribirse con un código exacto; los clientes no pueden publicar |
+
+Las rutas públicas que escriben datos (crear ticket, chat y adjuntos del solicitante) tienen un
+**límite por IP** (por defecto 5 tickets, 20 mensajes y 10 adjuntos cada 10 minutos, ver
+`app.limites` en `application.yml`); al pasarlo responden **429**.
 
 ## Errores de seguridad
 

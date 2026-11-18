@@ -1,6 +1,7 @@
 -- =========================================================
--- HelpDesk AI - Schema de base de datos (PostgreSQL / Supabase)
--- Ejecutar completo en: Supabase Dashboard > SQL Editor > New query
+-- HelpDesk AI - Schema de base de datos (PostgreSQL 13 o superior)
+-- Lo carga database/crear-bd-local.ps1 (o: psql -U helpdesk -d helpdesk -f database/schema.sql).
+-- Solo el backend Spring Boot se conecta a esta base, con su propio usuario.
 -- =========================================================
 
 -- Extensión necesaria para generar UUIDs (gen_random_uuid)
@@ -162,24 +163,9 @@ insert into sla_config (categoria_id, prioridad, tiempo_respuesta_horas, tiempo_
     (null, 'BAJA', 8, 72);
 
 -- =========================================================
--- Seguridad: Row Level Security activado en todas las tablas.
--- Sin políticas propias: Supabase (anon/authenticated vía PostgREST)
--- no podrá leer/escribir nada. El único acceso es el backend
--- Spring Boot, que se conecta directo por Postgres (bypassa RLS).
--- =========================================================
-alter table usuarios enable row level security;
-alter table solicitantes enable row level security;
-alter table categorias enable row level security;
-alter table tickets enable row level security;
-alter table comentarios enable row level security;
-alter table adjuntos enable row level security;
-alter table historial_estados enable row level security;
-alter table analisis_ia enable row level security;
-alter table articulos_kb enable row level security;
-alter table sla_config enable row level security;
-
--- =========================================================
 -- Datos semilla mínimos para poder probar el sistema
+-- (database/usuarios-prueba.sql les pone una contraseña real
+-- a los usuarios de prueba)
 -- =========================================================
 insert into categorias (nombre) values
     ('Redes'), ('Hardware'), ('Software'), ('Accesos'), ('Matrícula');

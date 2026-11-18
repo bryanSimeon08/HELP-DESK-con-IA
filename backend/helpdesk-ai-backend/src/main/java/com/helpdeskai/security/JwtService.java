@@ -39,6 +39,11 @@ public class JwtService {
             @Value("${app.jwt.expiration-ms}") long expirationMs,
             @Value("${app.jwt.refresh-expiration-ms}") long refreshExpirationMs
     ) {
+        // Sin valor por defecto a propósito: arrancar con una clave conocida permitiría fabricar tokens.
+        if (secretBase64 == null || secretBase64.isBlank()) {
+            throw new IllegalStateException(
+                    "Falta la clave JWT: define la variable de entorno JWT_SECRET (genera una con: openssl rand -base64 32).");
+        }
         // La clave se configura en Base64 y debe tener al menos 256 bits (32 bytes) para HS256.
         this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretBase64));
         this.expirationMs = expirationMs;

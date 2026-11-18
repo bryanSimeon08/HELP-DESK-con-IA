@@ -15,12 +15,13 @@ public class AdjuntoResponse {
     private String url;
     private OffsetDateTime fechaSubida;
 
-    public static AdjuntoResponse desde(Adjunto a) {
+    /** @param url URL pública ya resuelta (ver AlmacenamientoArchivosService.urlPublica). */
+    public static AdjuntoResponse desde(Adjunto a, String url) {
         return AdjuntoResponse.builder()
                 .id(a.getId())
                 .ticketId(a.getTicket().getId())
                 .nombreArchivo(a.getNombreArchivo())
-                .url(a.getUrlStorage())
+                .url(url)
                 .fechaSubida(a.getFechaSubida())
                 .build();
     }

@@ -2,6 +2,7 @@ package com.helpdeskai.tickets;
 
 import com.helpdeskai.categorias.Categoria;
 import com.helpdeskai.categorias.CategoriaRepository;
+import com.helpdeskai.comentarios.ChatService;
 import com.helpdeskai.common.BusinessException;
 import com.helpdeskai.common.ResourceNotFoundException;
 import com.helpdeskai.historial.HistorialEstado;
@@ -33,6 +34,7 @@ public class TicketService {
     private final HistorialEstadoRepository historialEstadoRepository;
     private final EntityManager entityManager;
     private final ApplicationEventPublisher eventPublisher;
+    private final ChatService chatService;
 
     @Transactional
     public Ticket crearTicketComoInvitado(CrearTicketRequest request) {
@@ -146,6 +148,12 @@ public class TicketService {
         ticket = ticketRepository.save(ticket);
 
         registrarHistorial(ticket, estadoAnterior, nuevoEstado.name(), quienCambia);
+
+        // La solución queda guardada en el chat del ticket (misma transacción): si algo falla,
+        // no se cambia el estado sin dejar la solución registrada, ni al revés.
+        if (requiereSolucion) {
+            chatService.registrarSolucion(ticket, comentarioSolucion, quienCambia);
+        }
 
         eventPublisher.publishEvent(new TicketEstadoCambiadoEvent(ticket.getId(), nuevoEstado.name(), comentarioSolucion));
 

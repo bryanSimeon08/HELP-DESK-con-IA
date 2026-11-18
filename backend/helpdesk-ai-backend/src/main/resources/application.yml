@@ -3,10 +3,10 @@ spring:
     name: helpdesk-ai-backend
 
   datasource:
-    # prepareThreshold=0 es obligatorio: Supavisor (pooler de Supabase) en modo
-    # transaction no soporta prepared statements a nivel de servidor.
-    url: ${DB_URL:jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0}
-    username: ${DB_USER:postgres.jqpxcdcrwxduzwdhqfjh}
+    # PostgreSQL propio. Por defecto, la base "helpdesk" del PostgreSQL instalado en esta PC
+    # (la crea database/crear-bd-local.ps1). La clave va en el .env (DB_PASSWORD), nunca aquí.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/helpdesk}
+    username: ${DB_USER:helpdesk}
     password: ${DB_PASSWORD:}
 
   jpa:
@@ -46,10 +46,11 @@ app:
     cron-cierre-automatico: "0 0 3 * * *"
 
   jwt:
-    # Clave HS256 en Base64 (mínimo 256 bits = 32 bytes). El valor por defecto es SOLO para
-    # desarrollo local: en producción se define la variable de entorno JWT_SECRET.
-    # Generar una nueva:  openssl rand -base64 32
-    secret: ${JWT_SECRET:Nequ/nGz8W1DXlQOFNNGDt8+E6Ghw86R6oxfpcdGFQI=}
+    # Clave HS256 en Base64 (mínimo 256 bits = 32 bytes). OBLIGATORIA y sin valor por defecto:
+    # una clave escrita en el repositorio la conoce cualquiera, y con ella se pueden fabricar
+    # tokens de ADMIN. Si falta, el backend no arranca. Generar una:  openssl rand -base64 32
+    # (levantar-backend.ps1 crea una temporal si el .env no la trae).
+    secret: ${JWT_SECRET:}
     expiration-ms: ${JWT_EXPIRATION_MS:900000}            # access token: 15 minutos
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}  # refresh token: 7 días
 
@@ -63,9 +64,17 @@ app:
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
 
   storage:
-    supabase-url: ${SUPABASE_URL:}
-    supabase-service-key: ${SUPABASE_SERVICE_KEY:}
-    bucket: ${SUPABASE_STORAGE_BUCKET:adjuntos-tickets}
+    # Carpeta donde se guardan los adjuntos (relativa a la carpeta desde la que arranca el backend).
+    directorio: ${STORAGE_DIR:adjuntos}
+    # URL pública del backend: con ella se arma el enlace de cada adjunto (/archivos/...).
+    url-publica: ${BACKEND_URL:http://localhost:8080}
+
+  limites:
+    # Peticiones públicas aceptadas por IP en cada ventana (ver LimitePeticionesFilter).
+    ventana-minutos: 10
+    tickets-por-ip: 5
+    comentarios-por-ip: 20
+    adjuntos-por-ip: 10
 
 springdoc:
   swagger-ui:

@@ -65,11 +65,16 @@ http.interceptors.response.use(
   }
 );
 
-/** Mensaje de error que devuelve el GlobalExceptionHandler del backend, si existe. */
+/**
+ * Mensaje de error que devuelve el backend, si existe: `mensaje` (GlobalExceptionHandler,
+ * 401/403, 429) o el primer error de validación de `errores` (400).
+ */
 export function mensajeDeError(err: unknown, porDefecto: string): string {
   if (axios.isAxiosError(err)) {
-    const data = err.response?.data as { mensaje?: string } | undefined;
+    const data = err.response?.data as { mensaje?: string; errores?: Record<string, string> } | undefined;
     if (data?.mensaje) return data.mensaje;
+    const primerError = data?.errores && Object.values(data.errores)[0];
+    if (primerError) return primerError;
   }
   return porDefecto;
 }

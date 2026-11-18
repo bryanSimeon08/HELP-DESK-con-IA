@@ -1,7 +1,13 @@
-# Perfil "local": usa el PostgreSQL embebido de desarrollo (BaseDatosLocal, puerto 5433)
-# en lugar de Supabase. Activar con:  ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+# Perfil "local": usa el PostgreSQL EMBEBIDO de desarrollo (BaseDatosLocal, puerto 5433), útil
+# para probar sin tener PostgreSQL instalado. Activar con:
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5433/postgres
     username: postgres
     password: postgres
+
+app:
+  jwt:
+    # Clave SOLO para esta base de pruebas desechable. Nunca usar el perfil "local" en producción.
+    secret: ${JWT_SECRET:r7e+EGBCKLTJW0UTAc3veGpMWr0eFJosZnBhtREAgIQ=}

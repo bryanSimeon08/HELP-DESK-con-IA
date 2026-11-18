@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { mensajeDeError } from '../api/http';
 import { categoriaApi, ticketApi } from '../api/services';
 import type { Categoria } from '../api/types';
 import { Alerta } from '../components/TicketBadges';
@@ -43,8 +44,8 @@ export default function CrearTicket() {
         categoriaId: form.categoriaId ? Number(form.categoriaId) : null,
       });
       setCodigoGenerado(ticket.codigoSeguimiento);
-    } catch {
-      setError('No se pudo registrar el ticket. Verifica los datos e intenta de nuevo.');
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo registrar el ticket. Verifica los datos e intenta de nuevo.'));
     } finally {
       setCargando(false);
     }
@@ -140,7 +141,7 @@ export default function CrearTicket() {
                     <label className="form-label">Nombre completo</label>
                     <div className="input-group">
                       <span className="input-group-text bg-white"><i className="bi bi-person"></i></span>
-                      <input className="form-control" required placeholder="Ej. Ana Torres" {...campo('nombreSolicitante')} />
+                      <input className="form-control" required maxLength={120} placeholder="Ej. Ana Torres" {...campo('nombreSolicitante')} />
                     </div>
                   </div>
                   <div className="col-md-6 mb-3">
@@ -151,6 +152,7 @@ export default function CrearTicket() {
                         type="email"
                         className="form-control"
                         required
+                        maxLength={150}
                         placeholder="tucorreo@empresa.com"
                         {...campo('emailSolicitante')}
                       />
@@ -163,7 +165,7 @@ export default function CrearTicket() {
                     <label className="form-label">Teléfono (opcional)</label>
                     <div className="input-group">
                       <span className="input-group-text bg-white"><i className="bi bi-telephone"></i></span>
-                      <input className="form-control" {...campo('telefonoSolicitante')} />
+                      <input className="form-control" maxLength={20} {...campo('telefonoSolicitante')} />
                     </div>
                   </div>
                   <div className="col-md-6 mb-3">
@@ -185,6 +187,7 @@ export default function CrearTicket() {
                   <input
                     className="form-control"
                     required
+                    maxLength={150}
                     placeholder="Ej. No puedo acceder al sistema interno"
                     {...campo('titulo')}
                   />
@@ -196,6 +199,7 @@ export default function CrearTicket() {
                     className="form-control"
                     rows={4}
                     required
+                    maxLength={5000}
                     placeholder="Cuéntanos qué sucede, desde cuándo, y a quién afecta..."
                     {...campo('descripcion')}
                   ></textarea>

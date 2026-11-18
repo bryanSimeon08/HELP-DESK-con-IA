@@ -4,9 +4,10 @@ import type { Adjunto, AutorTipo, Comentario } from '../api/types';
 
 /**
  * Estado en vivo de un ticket: comentarios y adjuntos que llegan por WebSocket.
- * Lo usan tanto el detalle del técnico como el seguimiento público.
+ * Lo usan tanto el detalle del técnico como el seguimiento público. Se identifica
+ * el ticket por su código de seguimiento (el canal que el backend permite escuchar).
  */
-export function useTicketEnVivo(ticketId: number | null) {
+export function useTicketEnVivo(codigoSeguimiento: string | null) {
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
 
@@ -16,23 +17,25 @@ export function useTicketEnVivo(ticketId: number | null) {
     setAdjuntos((lista) => (lista.some((x) => x.id === a.id) ? lista : [...lista, a]));
 
   useEffect(() => {
-    setComentarios([]);
-    setAdjuntos([]);
-    if (ticketId === null) return;
+    if (codigoSeguimiento === null) return;
 
     let activo = true;
     const desuscripciones: (() => void)[] = [];
     const registrar = (p: Promise<() => void>) =>
       p.then((desuscribir) => (activo ? desuscripciones.push(desuscribir) : desuscribir())).catch(() => {});
 
-    registrar(chatSocket.suscribir(ticketId, agregarComentario));
-    registrar(chatSocket.suscribirAdjuntos(ticketId, agregarAdjunto));
+    registrar(chatSocket.suscribir(codigoSeguimiento, agregarComentario));
+    registrar(chatSocket.suscribirAdjuntos(codigoSeguimiento, agregarAdjunto));
 
+    // Las listas se vacían al dejar este ticket (no al llegar a uno nuevo): así no se
+    // borra el historial que la página ya cargó por REST mientras llegaba el código.
     return () => {
       activo = false;
       desuscripciones.forEach((d) => d());
+      setComentarios([]);
+      setAdjuntos([]);
     };
-  }, [ticketId]);
+  }, [codigoSeguimiento]);
 
   return { comentarios, setComentarios, adjuntos, setAdjuntos, agregarComentario, agregarAdjunto };
 }
@@ -138,6 +141,7 @@ export function ChatInput({ placeholder, enviando = false, subiendoArchivo, onEn
       <input
         className="form-control"
         placeholder={placeholder}
+        maxLength={2000}
         value={mensaje}
         onChange={(e) => setMensaje(e.target.value)}
         onKeyUp={(e) => e.key === 'Enter' && enviar()}

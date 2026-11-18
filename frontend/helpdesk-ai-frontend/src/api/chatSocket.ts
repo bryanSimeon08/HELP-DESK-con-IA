@@ -5,9 +5,12 @@ import type { Adjunto, Comentario } from './types';
 
 /**
  * Conexión STOMP/SockJS compartida a /ws. Cada ticket se suscribe a sus
- * propios /topic/tickets/{id} (comentarios) y /topic/tickets/{id}/adjuntos
- * (archivos) — así el solicitante (sin login) y el técnico ven todo en vivo,
- * sin recargar la página.
+ * propios /topic/seguimiento/{código} (comentarios) y
+ * /topic/seguimiento/{código}/adjuntos (archivos) — así el solicitante (sin
+ * login) y el técnico ven todo en vivo, sin recargar la página.
+ *
+ * Se usa el código de seguimiento (secreto) y no el id numérico del ticket:
+ * el backend rechaza cualquier otra suscripción.
  */
 let client: Client | null = null;
 let conectando: Promise<void> | null = null;
@@ -41,8 +44,8 @@ async function suscribirA<T>(topic: string, alRecibir: (dato: T) => void): Promi
 }
 
 export const chatSocket = {
-  suscribir: (ticketId: number, alRecibir: (comentario: Comentario) => void) =>
-    suscribirA<Comentario>(`/topic/tickets/${ticketId}`, alRecibir),
-  suscribirAdjuntos: (ticketId: number, alRecibir: (adjunto: Adjunto) => void) =>
-    suscribirA<Adjunto>(`/topic/tickets/${ticketId}/adjuntos`, alRecibir),
+  suscribir: (codigoSeguimiento: string, alRecibir: (comentario: Comentario) => void) =>
+    suscribirA<Comentario>(`/topic/seguimiento/${codigoSeguimiento}`, alRecibir),
+  suscribirAdjuntos: (codigoSeguimiento: string, alRecibir: (adjunto: Adjunto) => void) =>
+    suscribirA<Adjunto>(`/topic/seguimiento/${codigoSeguimiento}/adjuntos`, alRecibir),
 };

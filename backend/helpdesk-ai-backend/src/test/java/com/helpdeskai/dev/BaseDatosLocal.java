@@ -10,7 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 
 /**
- * PostgreSQL LOCAL para desarrollo y demos, sin instalar nada ni tocar Supabase.
+ * PostgreSQL EMBEBIDO para desarrollo y demos, sin instalar nada ni tocar la base real.
  *
  * Levanta un PostgreSQL real en localhost:5433 (usuario/clave/BD: postgres), carga
  * database/schema.sql la primera vez y crea usuarios de prueba. Los datos se guardan en

@@ -113,8 +113,9 @@ class TicketRepositoryJpqlTest {
                 .setParameter("id", viejo.getId())
                 .executeUpdate();
 
+        // El cierre masivo no usa el chat, por eso ChatService va en null.
         TicketService servicio = new TicketService(ticketRepository, solicitanteRepository, categoriaRepository,
-                usuarioRepository, historialEstadoRepository, entityManager, evento -> { });
+                usuarioRepository, historialEstadoRepository, entityManager, evento -> { }, null);
 
         int cerrados = servicio.cerrarResueltosInactivos(7, null);
 

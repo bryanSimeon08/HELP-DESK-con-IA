@@ -75,4 +75,13 @@ class JwtServiceTest {
         Claims claims = jwt.extraerClaims(jwt.generarToken(tecnico));
         assertFalse(claims.containsKey("password"));
     }
+
+    @Test
+    void sinClaveConfiguradaNoArrancaYExplicaComoResolverlo() {
+        // Antes había una clave por defecto en application.yml: quien la viera podía fabricar tokens de ADMIN.
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> new JwtService("", 900_000, 604_800_000));
+        assertTrue(error.getMessage().contains("JWT_SECRET"));
+        assertThrows(IllegalStateException.class, () -> new JwtService(null, 900_000, 604_800_000));
+    }
 }

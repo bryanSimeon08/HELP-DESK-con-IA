@@ -38,11 +38,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "La operación viola una restricción de la base de datos (el registro está en uso o duplicado).");
     }
 
-    // Falla de un servicio externo (Gemini, Supabase Storage): no es culpa del cliente
+    // Falla de un servicio externo (la API de Gemini): no es culpa del cliente
     // ni de su sesión, así que se responde 502 con un mensaje claro.
     @ExceptionHandler(RestClientException.class)
     public ResponseEntity<Object> handleServicioExterno(RestClientException ex) {
-        return build(HttpStatus.BAD_GATEWAY, "El servicio externo (IA o almacenamiento) no está disponible. Revisa su API key o intenta más tarde.");
+        return build(HttpStatus.BAD_GATEWAY, "El servicio de IA no está disponible. Revisa su API key o intenta más tarde.");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

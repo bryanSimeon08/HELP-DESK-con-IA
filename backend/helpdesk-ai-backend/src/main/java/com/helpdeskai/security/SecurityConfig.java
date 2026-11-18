@@ -51,8 +51,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/tickets").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/categorias/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        // WebSocket: el solicitante (sin login) también debe poder conectarse al chat en vivo
+                        // WebSocket: el solicitante (sin login) también debe poder conectarse al chat en vivo.
+                        // Qué canales puede escuchar lo controla FiltroCanalesWebSocket.
                         .requestMatchers("/ws/**").permitAll()
+                        // Adjuntos guardados en disco: la URL lleva un UUID imposible de adivinar
+                        // (un <img> no puede enviar el JWT, y el solicitante no tiene cuenta).
+                        .requestMatchers(HttpMethod.GET, "/archivos/**").permitAll()
 
                         // ---------- Solo ADMIN ----------
                         .requestMatchers("/api/dashboard/**").hasRole("ADMIN")
