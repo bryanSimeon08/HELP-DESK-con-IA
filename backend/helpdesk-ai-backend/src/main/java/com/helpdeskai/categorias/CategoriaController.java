@@ -1,6 +1,7 @@
 package com.helpdeskai.categorias;
 
 import com.helpdeskai.categorias.dto.CategoriaRequest;
+import com.helpdeskai.categorias.dto.CategoriaResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,27 +19,27 @@ public class CategoriaController {
     private final CategoriaService categoriaService;
 
     @GetMapping
-    public List<Categoria> listar() {
-        return categoriaService.listarTodas();
+    public List<CategoriaResponse> listar() {
+        return categoriaService.listarTodas().stream().map(CategoriaResponse::desde).toList();
     }
 
     @GetMapping("/{id}")
-    public Categoria obtener(@PathVariable Long id) {
-        return categoriaService.obtenerPorId(id);
+    public CategoriaResponse obtener(@PathVariable Long id) {
+        return CategoriaResponse.desde(categoriaService.obtenerPorId(id));
     }
 
     // Leer categorías es libre (el formulario público las usa); crearlas, editarlas o
     // eliminarlas es exclusivo del administrador.
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
-    public ResponseEntity<Categoria> crear(@Valid @RequestBody CategoriaRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(categoriaService.crear(request));
+    public ResponseEntity<CategoriaResponse> crear(@Valid @RequestBody CategoriaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(CategoriaResponse.desde(categoriaService.crear(request)));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public Categoria actualizar(@PathVariable Long id, @Valid @RequestBody CategoriaRequest request) {
-        return categoriaService.actualizar(id, request);
+    public CategoriaResponse actualizar(@PathVariable Long id, @Valid @RequestBody CategoriaRequest request) {
+        return CategoriaResponse.desde(categoriaService.actualizar(id, request));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

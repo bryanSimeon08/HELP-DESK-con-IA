@@ -11,6 +11,7 @@ import com.helpdeskai.historial.HistorialAsignacionRepository;
 import com.helpdeskai.historial.HistorialEstado;
 import com.helpdeskai.historial.HistorialEstadoRepository;
 import com.helpdeskai.ia.TicketCreadoEvent;
+import com.helpdeskai.privacidad.PoliticaPrivacidad;
 import com.helpdeskai.solicitantes.Solicitante;
 import com.helpdeskai.solicitantes.SolicitanteRepository;
 import com.helpdeskai.tickets.dto.CrearTicketRequest;
@@ -45,6 +46,7 @@ public class TicketService {
     private final ChatService chatService;
     private final HistorialAsignacionRepository historialAsignacionRepository;
     private final TransmisorEnVivo transmisor;
+    private final PoliticaPrivacidad politicaPrivacidad;
 
     @Transactional
     public Ticket crearTicketComoInvitado(CrearTicketRequest request) {
@@ -52,6 +54,9 @@ public class TicketService {
                 .nombre(request.getNombreSolicitante())
                 .email(request.getEmailSolicitante())
                 .telefono(request.getTelefonoSolicitante())
+                // @AssertTrue ya exigió el consentimiento: se guarda cuándo y qué versión aceptó.
+                .fechaConsentimiento(OffsetDateTime.now())
+                .versionPolitica(politicaPrivacidad.version())
                 .build();
         solicitante = solicitanteRepository.save(solicitante);
 

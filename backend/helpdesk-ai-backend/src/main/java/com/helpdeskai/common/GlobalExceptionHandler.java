@@ -19,7 +19,6 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -65,7 +64,21 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "El valor de '" + ex.getName() + "' no es válido.", req, null);
     }
 
-    // ---------- 401 / 403 / 404 / 409 / 422 ----------
+    // El servidor rechaza un dato al compararlo con la base (contraseña actual incorrecta, enlace vencido...).
+    @ExceptionHandler(CampoInvalidoException.class)
+    public ResponseEntity<Object> handleCampoInvalido(CampoInvalidoException ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "Hay campos con datos inválidos", req, Map.of(ex.getCampo(), ex.getMessage()));
+    }
+
+    // ---------- 401 / 403 / 404 / 409 / 422 / 429 ----------
+
+    // Cuenta bloqueada temporalmente por intentos fallidos de inicio de sesión.
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<Object> handleDemasiadosIntentos(DemasiadosIntentosException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.getSegundosParaReintentar()))
+                .body(RespuestaError.cuerpo(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), req.getRequestURI(), null));
+    }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Object> handleBadCredentials(BadCredentialsException ex, HttpServletRequest req) {
@@ -124,7 +137,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Object> handleInesperado(Exception ex, HttpServletRequest req) {
         if (ex instanceof ErrorResponse respuestaSpring) {
             HttpStatusCode status = respuestaSpring.getStatusCode();
-            String mensaje = status.value() == 404 ? "El recurso solicitado no existe." : "La petición no es válida.";
+            String mensaje = switch (status.value()) {
+                case 404 -> "El recurso solicitado no existe. Revisa la URL.";
+                case 405 -> "El método " + req.getMethod() + " no está permitido en esta ruta.";
+                // Típico desde el frontend: enviar JSON.stringify(objeto) (text/plain) en vez del objeto.
+                case 415 -> "Tipo de contenido no soportado. Envía el cuerpo como JSON (Content-Type: application/json).";
+                default -> "La petición no es válida.";
+            };
             return build(status, mensaje, req, null);
         }
         log.error("Error no previsto en {} {}", req.getMethod(), req.getRequestURI(), ex);
@@ -134,16 +153,6 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<Object> build(HttpStatusCode status, String mensaje, HttpServletRequest req,
                                          Map<String, String> errores) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", OffsetDateTime.now());
-        body.put("status", status.value());
-        HttpStatus conocido = HttpStatus.resolve(status.value());
-        body.put("error", conocido != null ? conocido.getReasonPhrase() : "Error");
-        body.put("mensaje", mensaje);
-        body.put("ruta", req.getRequestURI());
-        if (errores != null && !errores.isEmpty()) {
-            body.put("errores", errores);
-        }
-        return ResponseEntity.status(status).body(body);
+        return ResponseEntity.status(status).body(RespuestaError.cuerpo(status, mensaje, req.getRequestURI(), errores));
     }
 }

@@ -14,8 +14,11 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.jayway.jsonpath.JsonPath;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -164,8 +167,13 @@ class SeguridadApiTest {
 
     @Test
     void refreshTokenEntregaUnAccessTokenNuevo() throws Exception {
-        String refresh = jwtService.generarRefreshToken(
-                User.withUsername("tecnico@smarthelp.com").password("x").roles("TECNICO").build());
+        // Un refresh token real: el que entrega el login (pertenece a una sesión guardada en la base).
+        String login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"tecnico@smarthelp.com\",\"password\":\"clave12345\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String refresh = JsonPath.read(login, "$.refreshToken");
 
         mockMvc.perform(post("/api/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -178,7 +186,7 @@ class SeguridadApiTest {
     @Test
     void refreshTokenNoSirveComoAccessToken() throws Exception {
         String refresh = jwtService.generarRefreshToken(
-                User.withUsername("tecnico@smarthelp.com").password("x").roles("TECNICO").build());
+                User.withUsername("tecnico@smarthelp.com").password("x").roles("TECNICO").build(), UUID.randomUUID());
 
         mockMvc.perform(get("/api/tickets").header("Authorization", "Bearer " + refresh))
                 .andExpect(status().isUnauthorized());

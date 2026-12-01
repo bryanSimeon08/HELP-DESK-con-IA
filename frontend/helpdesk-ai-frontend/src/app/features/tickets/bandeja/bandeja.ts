@@ -56,10 +56,15 @@ export class Bandeja {
   );
 
   protected readonly kpis = computed(() => {
-    const tickets = this.todos.hasValue() ? this.todos.value() : [];
-    const abierto = (t: Ticket) => t.estado !== 'CERRADO';
+    // Mientras carga o si falló (API apagada, sin red): "—", nunca un 0 que parezca un dato real.
+    if (!this.todos.hasValue()) {
+      return { abiertos: '—', urgentes: '—', vencidos: '—', sinAsignar: '—', resueltos: '—' };
+    }
+    const tickets = this.todos.value();
+    // Pendiente de trabajo = nuevo o en progreso. Uno RESUELTO ya no es urgente ni espera técnico.
+    const abierto = (t: Ticket) => t.estado === 'NUEVO' || t.estado === 'EN_PROGRESO';
     return {
-      abiertos: tickets.filter((t) => t.estado === 'NUEVO' || t.estado === 'EN_PROGRESO').length,
+      abiertos: tickets.filter(abierto).length,
       urgentes: tickets.filter((t) => (t.prioridad === 'ALTA' || t.prioridad === 'CRITICA') && abierto(t)).length,
       vencidos: tickets.filter((t) => t.vencido).length,
       sinAsignar: tickets.filter((t) => !t.tecnicoAsignado && abierto(t)).length,

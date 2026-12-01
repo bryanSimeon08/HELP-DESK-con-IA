@@ -121,9 +121,11 @@ public class IaAnalysisService {
 
         // Primer mensaje del chat: solo la primera vez y solo si nadie lo tomó todavía.
         if (esPrimerAnalisis && ticket.getAsignadoA() == null) {
+            // El resumen de Gemini a veces ya termina en punto: se quita para no mostrar "..".
+            String resumen = resultado.resumen() == null ? "" : resultado.resumen().strip().replaceAll("[.\\s]+$", "");
             String saludo = ("¡Hola! Ya revisé tu ticket: %s. Un técnico lo va a atender pronto, "
                     + "pero mientras tanto puedo ayudarte si quieres contarme más detalles o "
-                    + "intentar algún paso básico de solución.").formatted(resultado.resumen());
+                    + "intentar algún paso básico de solución.").formatted(resumen);
             chatService.agregarComentarioIa(ticket.getId(), saludo);
         }
 

@@ -1,0 +1,83 @@
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <h1 class="h4 fw-bold mb-3">Mi cuenta</h1>
+
+    @if (error()) {
+      <div class="sh-card p-4 text-center text-danger" role="alert">
+        <p class="mb-2">{{ error() }}</p>
+        <button class="btn btn-outline-danger btn-sm" type="button" (click)="perfil.reload()">Reintentar</button>
+      </div>
+    } @else if (perfil.isLoading()) {
+      <p class="text-muted" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando tu perfil...</p>
+    } @else if (perfil.hasValue()) {
+      @let u = perfil.value();
+      <app-panel>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <span class="sh-avatar avatar-grande">{{ u.nombre.charAt(0).toUpperCase() }}</span>
+          <div>
+            <h2 class="h5 fw-bold mb-0">{{ u.nombre }}</h2>
+            <span class="text-muted small">{{ u.email }}</span>
+          </div>
+        </div>
+
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted fw-normal">Rol</dt>
+          <dd class="col-7 fw-semibold">{{ u.rol === 'ADMIN' ? 'Administrador' : 'Técnico' }}</dd>
+          <dt class="col-5 text-muted fw-normal">Estado</dt>
+          <dd class="col-7">
+            <span class="badge" [class.bg-success]="u.activo" [class.bg-secondary]="!u.activo">{{ u.activo ? 'Activa' : 'Inactiva' }}</span>
+          </dd>
+          <dt class="col-5 text-muted fw-normal">Tickets en curso</dt>
+          <dd class="col-7 fw-semibold">{{ u.ticketsActivos }}</dd>
+          <dt class="col-5 text-muted fw-normal">Acceso actual vence</dt>
+          <dd class="col-7 mb-0">{{ expira() }} <span class="text-muted">(se renueva solo)</span></dd>
+        </dl>
+      </app-panel>
+
+      <app-panel titulo="Cambiar contraseña" icono="bi-key" class="d-block mt-3">
+        @if (exitoClave()) {
+          <app-alerta tipo="success" (cerrar)="exitoClave.set('')">{{ exitoClave() }}</app-alerta>
+        }
+        @if (errorClave()) {
+          <app-alerta tipo="danger" (cerrar)="errorClave.set('')">{{ errorClave() }}</app-alerta>
+        }
+        <form [formGroup]="formClave" (ngSubmit)="cambiarClave()" novalidate>
+          <div class="mb-3">
+            <label class="form-label small" for="claveActual">Contraseña actual</label>
+            <input id="claveActual" type="password" class="form-control" formControlName="claveActual" autocomplete="current-password"
+                   [class.is-invalid]="formClave.controls.claveActual.invalid && formClave.controls.claveActual.touched" />
+            <app-campo-error [control]="formClave.controls.claveActual" />
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small" for="claveNueva">Contraseña nueva</label>
+              <input id="claveNueva" type="password" class="form-control" formControlName="claveNueva" autocomplete="new-password"
+                     placeholder="Mínimo 8, con letras y números"
+                     [class.is-invalid]="formClave.controls.claveNueva.invalid && formClave.controls.claveNueva.touched" />
+              <app-campo-error [control]="formClave.controls.claveNueva" />
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small" for="confirmarClave">Repite la nueva</label>
+              <input id="confirmarClave" type="password" class="form-control" formControlName="confirmarClave" autocomplete="new-password"
+                     [class.is-invalid]="(formClave.controls.confirmarClave.invalid && formClave.controls.confirmarClave.touched) || noCoinciden()" />
+              <app-campo-error [control]="formClave.controls.confirmarClave" />
+              @if (noCoinciden() && formClave.controls.confirmarClave.valid) {
+                <div class="invalid-feedback d-block" role="alert">Las contraseñas no coinciden.</div>
+              }
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="guardandoClave()">
+            @if (guardandoClave()) {
+              <span class="spinner-border spinner-border-sm me-2"></span>Guardando...
+            } @else {
+              <i class="bi bi-check2 me-1"></i>Cambiar contraseña
+            }
+          </button>
+          <p class="text-muted small mt-2 mb-0">Se cerrará tu sesión en los demás dispositivos.</p>
+        </form>
+      </app-panel>
+
+      <a routerLink="/tickets" class="btn btn-outline-primary btn-sm mt-3"><i class="bi bi-kanban me-1"></i>Ir a la bandeja</a>
+    }
+  </div>
+</div>

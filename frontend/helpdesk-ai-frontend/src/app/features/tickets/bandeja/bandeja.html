@@ -56,7 +56,7 @@
     <div class="estado-vista text-danger" role="alert">
       <i class="bi bi-wifi-off fs-3 d-block mb-2"></i>
       <p class="mb-2">{{ errorResultado() }}</p>
-      <button class="btn btn-outline-danger btn-sm" type="button" (click)="resultado.reload()">Reintentar</button>
+      <button class="btn btn-outline-danger btn-sm" type="button" (click)="refrescar()">Reintentar</button>
     </div>
   } @else if (resultado.isLoading() && !resultado.hasValue()) {
     <div class="estado-vista text-muted" role="status">

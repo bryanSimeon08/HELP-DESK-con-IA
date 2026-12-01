@@ -71,6 +71,83 @@
   </app-panel>
 }
 
+@if (editando(); as u) {
+  <app-panel [titulo]="(modoEdicion() === 'datos' ? 'Editar a ' : 'Contraseña nueva para ') + u.nombre"
+             [icono]="modoEdicion() === 'datos' ? 'bi-pencil-square' : 'bi-key'" class="d-block mb-4">
+    @if (modoEdicion() === 'datos') {
+      <form [formGroup]="formEditar" (ngSubmit)="guardarEdicion()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small" for="editarNombre">Nombre completo *</label>
+            <input id="editarNombre" class="form-control" formControlName="nombre"
+                   [class.is-invalid]="formEditar.controls.nombre.invalid && formEditar.controls.nombre.touched" />
+            <app-campo-error [control]="formEditar.controls.nombre" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" for="editarEmail">Correo electrónico *</label>
+            <input id="editarEmail" type="email" class="form-control" formControlName="email" autocomplete="off"
+                   [class.is-invalid]="formEditar.controls.email.invalid && formEditar.controls.email.touched" />
+            <app-campo-error [control]="formEditar.controls.email" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" for="editarRol">Rol</label>
+            <select id="editarRol" class="form-select" formControlName="rol">
+              <option value="TECNICO">Técnico</option>
+              <option value="ADMIN">Administrador</option>
+            </select>
+          </div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">Si cambias el correo o el rol, sus sesiones abiertas se cerrarán.</p>
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+            @if (guardando()) {
+              <span class="spinner-border spinner-border-sm me-2"></span>Guardando...
+            } @else {
+              <i class="bi bi-check2 me-1"></i>Guardar cambios
+            }
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrarEdicion()">Cancelar</button>
+        </div>
+      </form>
+    } @else {
+      <form [formGroup]="formClave" (ngSubmit)="guardarClave()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small" for="fijarClave">Contraseña nueva *</label>
+            <input id="fijarClave" type="password" class="form-control" formControlName="claveNueva" autocomplete="new-password"
+                   placeholder="Mínimo 8 caracteres, con letras y números"
+                   [class.is-invalid]="formClave.controls.claveNueva.invalid && formClave.controls.claveNueva.touched" />
+            <app-campo-error [control]="formClave.controls.claveNueva" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" for="fijarConfirmar">Repite la contraseña *</label>
+            <input id="fijarConfirmar" type="password" class="form-control" formControlName="confirmarClave" autocomplete="new-password"
+                   [class.is-invalid]="(formClave.controls.confirmarClave.invalid && formClave.controls.confirmarClave.touched) || claveNoCoincide()" />
+            <app-campo-error [control]="formClave.controls.confirmarClave" />
+            @if (claveNoCoincide() && formClave.controls.confirmarClave.valid) {
+              <div class="invalid-feedback d-block" role="alert">Las contraseñas no coinciden.</div>
+            }
+          </div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+          Compártela por un canal seguro y pídele que la cambie en "Mi cuenta". También desbloquea la cuenta
+          y cierra sus sesiones abiertas.
+        </p>
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+            @if (guardando()) {
+              <span class="spinner-border spinner-border-sm me-2"></span>Guardando...
+            } @else {
+              <i class="bi bi-key me-1"></i>Guardar contraseña
+            }
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrarEdicion()">Cancelar</button>
+        </div>
+      </form>
+    }
+  </app-panel>
+}
+
 @if (errorLista()) {
   <div class="text-center text-danger py-4" role="alert">
     <p class="mb-2">{{ errorLista() }}</p>
@@ -102,7 +179,12 @@
         <tbody>
           @for (u of lista(); track u.id) {
             <tr>
-              <td class="fw-semibold ps-3">{{ u.nombre }}</td>
+              <td class="fw-semibold ps-3">
+                {{ u.nombre }}
+                @if (u.email === miEmail()) {
+                  <span class="text-muted fw-normal small">(tú)</span>
+                }
+              </td>
               <td class="text-muted small">{{ u.email }}</td>
               <td><span class="sh-chip">{{ u.rol === 'ADMIN' ? 'Administrador' : 'Técnico' }}</span></td>
               <td>
@@ -111,17 +193,33 @@
                 } @else {
                   <span class="badge bg-secondary-subtle text-secondary">Inactivo</span>
                 }
+                @if (u.bloqueado) {
+                  <span class="badge bg-warning-subtle text-warning-emphasis ms-1"
+                        title="Demasiados intentos fallidos. Se desbloquea solo en unos minutos o al ponerle una contraseña nueva.">
+                    <i class="bi bi-lock-fill me-1"></i>Bloqueado
+                  </span>
+                }
               </td>
               <td>{{ u.ticketsActivos }}</td>
-              <td class="text-end pe-3">
-                @if (u.activo) {
-                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="cambiarEstado(u, false)">
-                    <i class="bi bi-person-dash me-1"></i>Desactivar
+              <td class="text-end pe-3 text-nowrap">
+                <button class="btn btn-sm btn-outline-secondary me-1" type="button" (click)="abrirEdicion(u, 'datos')"
+                        [attr.aria-label]="'Editar a ' + u.nombre">
+                  <i class="bi bi-pencil me-1"></i>Editar
+                </button>
+                @if (u.email !== miEmail()) {
+                  <button class="btn btn-sm btn-outline-secondary me-1" type="button" (click)="abrirEdicion(u, 'clave')"
+                          [attr.aria-label]="'Contraseña nueva para ' + u.nombre">
+                    <i class="bi bi-key me-1"></i>Contraseña
                   </button>
-                } @else {
-                  <button class="btn btn-sm btn-outline-success" type="button" (click)="cambiarEstado(u, true)">
-                    <i class="bi bi-person-check me-1"></i>Reactivar
-                  </button>
+                  @if (u.activo) {
+                    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cambiarEstado(u, false)">
+                      <i class="bi bi-person-dash me-1"></i>Desactivar
+                    </button>
+                  } @else {
+                    <button class="btn btn-sm btn-outline-success" type="button" (click)="cambiarEstado(u, true)">
+                      <i class="bi bi-person-check me-1"></i>Reactivar
+                    </button>
+                  }
                 }
               </td>
             </tr>

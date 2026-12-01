@@ -1,6 +1,8 @@
 -- =========================================================
--- HelpDesk AI - Schema de base de datos (PostgreSQL 13 o superior)
--- Lo carga database/crear-bd-local.ps1 (o: psql -U helpdesk -d helpdesk -f database/schema.sql).
+-- HelpDesk AI - Esquema inicial (PostgreSQL 13 o superior). Migración V1 de Flyway.
+-- En una base vacía la aplica Flyway al arrancar el backend; database/crear-bd-local.ps1
+-- también la carga para crear la base de desarrollo con usuarios de prueba.
+-- NUNCA editar este archivo: los cambios de esquema van en un V*.sql nuevo.
 -- Solo el backend Spring Boot se conecta a esta base, con su propio usuario.
 -- =========================================================
 
@@ -154,7 +156,7 @@ create table sla_config (
     unique (categoria_id, prioridad)
 );
 
--- (historial_asignaciones se crea en database/migraciones/001-historial-asignaciones.sql,
+-- (historial_asignaciones se crea en V2__historial_asignaciones.sql,
 --  que crear-bd-local.ps1 aplica después de este archivo)
 
 -- Valores por defecto (categoria_id = null → aplica a cualquier categoría).

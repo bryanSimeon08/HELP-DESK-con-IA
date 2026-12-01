@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.UUID;
 
 /**
  * Genera y valida los JWT de la API (HS256).
@@ -19,11 +20,19 @@ import java.util.Date;
  *  - Refresh token: largo (7 días). Solo sirve para pedir un access token nuevo en /api/auth/refresh
  *    sin volver a escribir la contraseña. El filtro JWT lo rechaza como access token.
  *
- * El payload solo lleva usuario (sub), rol, tipo de token y fechas: nunca contraseñas ni datos sensibles,
- * porque cualquiera puede leerlo (está codificado en Base64URL, no cifrado).
+ * El payload solo lleva usuario (sub), rol, tipo de token, sesión (sid) y fechas: nunca contraseñas ni
+ * datos sensibles, porque cualquiera puede leerlo (está codificado en Base64URL, no cifrado).
+ *
+ * "sid" es el id de la fila de la tabla sesiones: al revocar esa sesión (salir, cambiar la contraseña,
+ * desactivar al usuario) sus tokens dejan de servir aunque la firma y la fecha sigan siendo válidas.
+ * Los tokens que emite /api/auth/login siempre lo llevan.
  */
 @Service
 public class JwtService {
+
+    /** Lo que se lee de un token válido: el usuario (sub) y su sesión (sid, puede faltar en un access token). */
+    public record TokenLeido(String email, UUID sesion) {
+    }
 
     static final String TIPO_ACCESS = "access";
     static final String TIPO_REFRESH = "refresh";
@@ -50,25 +59,38 @@ public class JwtService {
         this.refreshExpirationMs = refreshExpirationMs;
     }
 
+    /** Access token sin sesión (solo se usa en las pruebas; el login emite siempre uno con sid). */
     public String generarToken(UserDetails user) {
-        return construir(user, TIPO_ACCESS, expirationMs);
+        return construir(user, TIPO_ACCESS, expirationMs, null);
     }
 
-    public String generarRefreshToken(UserDetails user) {
-        return construir(user, TIPO_REFRESH, refreshExpirationMs);
+    public String generarToken(UserDetails user, UUID sesion) {
+        return construir(user, TIPO_ACCESS, expirationMs, sesion);
     }
 
-    private String construir(UserDetails user, String tipo, long vigenciaMs) {
+    /** El refresh token siempre pertenece a una sesión: sin ella no habría forma de revocarlo. */
+    public String generarRefreshToken(UserDetails user, UUID sesion) {
+        if (sesion == null) {
+            throw new IllegalArgumentException("Un refresh token necesita una sesión");
+        }
+        return construir(user, TIPO_REFRESH, refreshExpirationMs, sesion);
+    }
+
+    private String construir(UserDetails user, String tipo, long vigenciaMs, UUID sesion) {
         Date ahora = new Date();
         String rol = user.getAuthorities().stream()
                 .findFirst()
                 .map(a -> a.getAuthority())
                 .orElse("");
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .issuer(ISSUER)
                 .subject(user.getUsername())
                 .claim("rol", rol)
-                .claim("tipo", tipo)
+                .claim("tipo", tipo);
+        if (sesion != null) {
+            builder.claim("sid", sesion.toString());
+        }
+        return builder
                 .issuedAt(ahora)
                 .expiration(new Date(ahora.getTime() + vigenciaMs))
                 .signWith(key)
@@ -105,12 +127,31 @@ public class JwtService {
         return validarTipo(token, TIPO_REFRESH);
     }
 
+    /** Valida un access token y devuelve usuario y sesión. */
+    public TokenLeido leerAccessToken(String token) {
+        return leer(token, TIPO_ACCESS);
+    }
+
+    /** Valida un refresh token y devuelve usuario y sesión. */
+    public TokenLeido leerRefreshToken(String token) {
+        return leer(token, TIPO_REFRESH);
+    }
+
     private String validarTipo(String token, String tipoEsperado) {
+        return leer(token, tipoEsperado).email();
+    }
+
+    /**
+     * @throws JwtException si la firma, el emisor, la fecha o el tipo no son válidos
+     * @throws IllegalArgumentException si el sid no es un UUID
+     */
+    private TokenLeido leer(String token, String tipoEsperado) {
         Claims claims = extraerClaims(token);
         if (!tipoEsperado.equals(claims.get("tipo", String.class))) {
             throw new JwtException("Se esperaba un token de tipo " + tipoEsperado);
         }
-        return claims.getSubject();
+        String sid = claims.get("sid", String.class);
+        return new TokenLeido(claims.getSubject(), sid == null ? null : UUID.fromString(sid));
     }
 
     public long getExpiracionSegundos() {

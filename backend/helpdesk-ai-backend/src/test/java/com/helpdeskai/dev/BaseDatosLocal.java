@@ -13,7 +13,7 @@ import java.sql.Statement;
  * PostgreSQL EMBEBIDO para desarrollo y demos, sin instalar nada ni tocar la base real.
  *
  * Levanta un PostgreSQL real en localhost:5433 (usuario/clave/BD: postgres), carga
- * database/schema.sql la primera vez y crea usuarios de prueba. Los datos se guardan en
+ * el esquema inicial (V1 de Flyway) la primera vez y crea usuarios de prueba. Los datos se guardan en
  * target/pg-local y sobreviven entre ejecuciones (se borran con "mvn clean").
  *
  * Ejecutar (desde backend/helpdesk-ai-backend):
@@ -43,10 +43,10 @@ public class BaseDatosLocal {
 
         if (primeraVez) {
             try (Connection con = pg.getPostgresDatabase().getConnection()) {
-                cargarEsquema(con, backend.resolve("../../database/schema.sql").normalize());
+                cargarEsquema(con, backend.resolve("src/main/resources/db/migration/V1__esquema_inicial.sql"));
                 crearUsuariosDePrueba(con);
             }
-            System.out.println("Esquema database/schema.sql cargado y usuarios de prueba creados.");
+            System.out.println("Esquema inicial cargado y usuarios de prueba creados (Flyway aplica el resto al arrancar el backend).");
         }
 
         System.out.println("PostgreSQL local listo en jdbc:postgresql://localhost:" + PUERTO + "/postgres (Ctrl+C para detener)");

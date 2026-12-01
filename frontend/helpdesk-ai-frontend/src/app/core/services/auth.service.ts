@@ -53,9 +53,27 @@ export class AuthService {
     return this.refrescoEnCurso;
   }
 
+  /**
+   * Cierra la sesión aquí y en el servidor (POST /auth/logout revoca su refresh token y sus
+   * access tokens). Si el aviso no llega (sin red), la sesión local se borra igual.
+   */
   logout(): void {
+    const refreshToken = this._sesion()?.refreshToken;
     sessionStorage.removeItem(CLAVE_SESION);
     this._sesion.set(null);
+    if (refreshToken) {
+      this.http.post(`${this.url}/logout`, { refreshToken }).subscribe({ error: () => undefined });
+    }
+  }
+
+  /** "¿Olvidaste tu contraseña?": el servidor responde lo mismo exista o no el correo. */
+  solicitarRecuperacion(email: string): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(`${this.url}/olvide-clave`, { email });
+  }
+
+  /** Contraseña nueva con el token del enlace que llegó por correo. */
+  restablecerClave(token: string, claveNueva: string, confirmarClave: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/restablecer-clave`, { token, claveNueva, confirmarClave });
   }
 
   /** Token para la cabecera Authorization (lo usa authInterceptor). */

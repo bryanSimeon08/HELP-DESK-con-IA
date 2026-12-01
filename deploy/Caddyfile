@@ -1,0 +1,17 @@
+# HTTPS para SmartHelp con Caddy: obtiene y renueva solo el certificado de Let's Encrypt.
+# Se usa con:  docker compose --profile https up -d
+# Requisitos: DOMINIO en el .env apuntando (registro DNS A) a este servidor y puertos 80/443 abiertos.
+# En el .env, URL_PUBLICA debe ser https://<DOMINIO>.
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		# El navegador usará siempre HTTPS para este dominio durante un año.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# nginx (contenedor frontend) sirve Angular y reenvía /api, /ws y /archivos al backend.
+	reverse_proxy frontend:80
+}

@@ -1,13 +1,17 @@
 {
   "info": {
-    "name": "SmartHelp API (Semanas 6-9)",
-    "description": "Pruebas de JWT, roles (401/403), JPQL y CRUD. Ejecutar en orden con 'Run collection'. Usuarios: los de BaseDatosLocal.java (base local).",
+    "name": "SmartHelp API (Semanas 6-16)",
+    "description": "Pruebas de JWT, roles (401/403), JPQL, CRUD e integración con el frontend (CORS y errores, semana 16), cuentas, sesiones y privacidad. Ejecutar en orden con 'Run collection'. Usuarios: los de database/usuarios-prueba.sql.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "servidor",
+      "value": "http://localhost:8080"
     },
     {
       "key": "tokenAdmin",
@@ -31,6 +35,14 @@
     },
     {
       "key": "categoriaId",
+      "value": ""
+    },
+    {
+      "key": "tokenSalir",
+      "value": ""
+    },
+    {
+      "key": "refreshSalir",
       "value": ""
     }
   ],
@@ -483,7 +495,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombreSolicitante\": \"Ana Torres\",\n  \"emailSolicitante\": \"ana@empresa.com\",\n  \"titulo\": \"Impresora atascada\",\n  \"descripcion\": \"No imprime desde ayer\",\n  \"categoriaId\": 2\n}"
+              "raw": "{\n  \"nombreSolicitante\": \"Ana Torres\",\n  \"emailSolicitante\": \"ana@empresa.com\",\n  \"titulo\": \"Impresora atascada\",\n  \"descripcion\": \"No imprime desde ayer\",\n  \"categoriaId\": 2,\n  \"aceptaPrivacidad\": true\n}"
             },
             "auth": {
               "type": "noauth"
@@ -525,7 +537,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombreSolicitante\": \"X\",\n  \"emailSolicitante\": \"x@x.com\",\n  \"titulo\": \"t\",\n  \"descripcion\": \"d\",\n  \"categoriaId\": 999\n}"
+              "raw": "{\n  \"nombreSolicitante\": \"X\",\n  \"emailSolicitante\": \"x@x.com\",\n  \"titulo\": \"t\",\n  \"descripcion\": \"d\",\n  \"categoriaId\": 999,\n  \"aceptaPrivacidad\": true\n}"
             },
             "auth": {
               "type": "noauth"
@@ -1043,6 +1055,778 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Integración frontend-backend (Semana 16)",
+      "description": "Los errores típicos al conectar Angular (:4200) con Spring Boot (:8080). Postman no aplica CORS, así que aquí se simula el preflight del navegador con la cabecera Origin. Requiere haber corrido '1. Login JWT' (tokenAdmin).",
+      "item": [
+        {
+          "name": "Preflight CORS desde Angular → 200",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4200"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 sin pedir token', () => pm.response.to.have.status(200));",
+                  "pm.test('Autoriza el origen de Angular', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:4200'));",
+                  "pm.test('Permite la cabecera Authorization', () => pm.expect((pm.response.headers.get('Access-Control-Allow-Headers') || '').toLowerCase()).to.include('authorization'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preflight desde un origen no autorizado → 403",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://sitio-desconocido.com"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Sin Access-Control-Allow-Origin: el navegador bloquearía la petición', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin')).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin token → 401 con el formato de error único",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4200"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Formato de error único: status, error, mensaje, ruta', () => { const j = pm.response.json(); pm.expect(j).to.have.all.keys('timestamp','status','error','mensaje','ruta'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ruta mal escrita (/categoria) → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categoria"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Formato de error único: status, error, mensaje, ruta', () => { const j = pm.response.json(); pm.expect(j).to.have.all.keys('timestamp','status','error','mensaje','ruta'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Texto en vez de JSON → 415",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Impresoras\"}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 415', () => pm.response.to.have.status(415));",
+                  "pm.test('El mensaje indica usar application/json', () => pm.expect(pm.response.json().mensaje).to.include('application/json'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON mal escrito → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"admin@helpdeskai.com\", "
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Sin traza de Java', () => pm.expect(pm.response.text()).to.not.include('Exception'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Método no permitido (DELETE /auth/login) → 405",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 405', () => pm.response.to.have.status(405));",
+                  "pm.test('Formato de error único: status, error, mensaje, ruta', () => { const j = pm.response.json(); pm.expect(j).to.have.all.keys('timestamp','status','error','mensaje','ruta'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Categorías: DTO con los mismos nombres que Angular → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cada categoría trae solo id y nombre', () => pm.response.json().forEach(c => pm.expect(c).to.have.all.keys('id', 'nombre')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contrato OpenAPI (Swagger) → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{servidor}}/v3/api-docs",
+              "host": [
+                "{{servidor}}"
+              ],
+              "path": [
+                "v3",
+                "api-docs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Documenta /api/categorias y el esquema Bearer', () => { const j = pm.response.json(); pm.expect(j.paths).to.have.property('/api/categorias'); pm.expect(j.components.securitySchemes.bearerAuth.scheme).to.eql('bearer'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Cuentas, sesiones y privacidad",
+      "description": "Salir revoca la sesión, recuperar la contraseña sin revelar qué correos existen, reglas del equipo y la política de privacidad (Ley 29733). Requiere haber corrido '1. Login JWT'.",
+      "item": [
+        {
+          "name": "Login técnico (sesión para salir) → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tecnico@helpdeskai.com\",\n  \"password\": \"Tecnico123!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('tokenSalir', j.token);",
+                  "pm.collectionVariables.set('refreshSalir', j.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salir → 204",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshSalir}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token de una sesión cerrada → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "perfil"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSalir}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401: la sesión se revocó', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh de una sesión cerrada → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshSalir}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Olvidé mi contraseña (correo inexistente) → 202",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/olvide-clave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "olvide-clave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nadie@ejemplo.com\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 202 igual que si existiera', () => pm.response.to.have.status(202));",
+                  "pm.test('No revela si la cuenta existe', () => pm.expect(pm.response.json().mensaje).to.include('Si el correo'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enlace inventado → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/restablecer-clave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "restablecer-clave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"inventado\",\n  \"claveNueva\": \"Nueva12345\",\n  \"confirmarClave\": \"Nueva12345\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error en el campo token', () => pm.expect(pm.response.json().errores).to.have.property('token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar mi clave con la actual incorrecta → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/perfil/clave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "perfil",
+                "clave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claveActual\": \"incorrecta\",\n  \"claveNueva\": \"Nueva12345\",\n  \"confirmarClave\": \"Nueva12345\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error bajo claveActual', () => pm.expect(pm.response.json().errores).to.have.property('claveActual'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar usuario: técnico → 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Otro\",\n  \"email\": \"otro@helpdeskai.com\",\n  \"rol\": \"TECNICO\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTecnico}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ticket sin aceptar la privacidad → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Ana Torres\",\n  \"emailSolicitante\": \"ana@correo.com\",\n  \"titulo\": \"Sin internet\",\n  \"descripcion\": \"No hay conexión en el aula 201\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error en aceptaPrivacidad', () => pm.expect(pm.response.json().errores).to.have.property('aceptaPrivacidad'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Política de privacidad → 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/privacidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "privacidad"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Trae versión y plazo de conservación', () => { const j = pm.response.json(); pm.expect(j).to.have.property('version'); pm.expect(j.mesesRetencion).to.be.a('number'); });"
                 ]
               }
             }

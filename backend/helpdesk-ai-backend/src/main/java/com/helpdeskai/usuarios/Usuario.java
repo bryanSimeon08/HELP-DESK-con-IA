@@ -40,4 +40,16 @@ public class Usuario {
 
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private OffsetDateTime fechaCreacion;
+
+    /** Contraseñas incorrectas seguidas. Vuelve a 0 al iniciar sesión o al bloquearse la cuenta. */
+    @Column(name = "intentos_fallidos", nullable = false)
+    private int intentosFallidos;
+
+    /** Si tiene una fecha futura, la cuenta no puede iniciar sesión hasta entonces. */
+    @Column(name = "bloqueado_hasta")
+    private OffsetDateTime bloqueadoHasta;
+
+    public boolean estaBloqueado(OffsetDateTime ahora) {
+        return bloqueadoHasta != null && bloqueadoHasta.isAfter(ahora);
+    }
 }
