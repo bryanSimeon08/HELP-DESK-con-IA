@@ -1,5 +1,6 @@
 package com.helpdeskai.email;
 
+import com.helpdeskai.auth.RecuperacionClaveSolicitadaEvent;
 import com.helpdeskai.ia.TicketCreadoEvent;
 import com.helpdeskai.tickets.Ticket;
 import com.helpdeskai.tickets.TicketEstadoCambiadoEvent;
@@ -64,5 +65,13 @@ public class EmailEventListener {
         } catch (Exception e) {
             log.warn("No se pudo enviar el correo de cambio de estado para el ticket {}", evento.ticketId(), e);
         }
+    }
+
+    // Enlace para restablecer la contraseña: en segundo plano, para que la respuesta de la API
+    // tarde lo mismo exista o no la cuenta.
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void alSolicitarRecuperacionClave(RecuperacionClaveSolicitadaEvent evento) {
+        emailService.enviarRecuperacionClave(evento.email(), evento.nombre(), evento.enlace(), evento.minutosVigencia());
     }
 }

@@ -8,6 +8,8 @@ export interface Usuario {
   rol: Rol;
   activo: boolean;
   ticketsActivos: number;
+  /** Bloqueada ahora mismo por intentos fallidos de inicio de sesión. */
+  bloqueado: boolean;
 }
 
 export interface CrearUsuarioRequest {
@@ -16,6 +18,24 @@ export interface CrearUsuarioRequest {
   password: string;
   confirmarPassword: string;
   rol: Rol;
+}
+
+/** PUT /api/usuarios/{id} (la contraseña se cambia aparte). */
+export interface EditarUsuarioRequest {
+  nombre: string;
+  email: string;
+  rol: Rol;
+}
+
+/** PUT /api/usuarios/{id}/clave: el administrador fija una contraseña nueva. */
+export interface FijarClaveRequest {
+  claveNueva: string;
+  confirmarClave: string;
+}
+
+/** PUT /api/perfil/clave: el usuario cambia la suya. */
+export interface CambiarClaveRequest extends FijarClaveRequest {
+  claveActual: string;
 }
 
 export interface Categoria {

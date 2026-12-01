@@ -10,6 +10,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
@@ -26,6 +28,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .password(usuario.getPasswordHash())
                 .authorities(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name()))
                 .disabled(!usuario.isActivo())
+                // Cuenta bloqueada por intentos fallidos: Spring rechaza el login (LockedException)
+                // ANTES de comparar la contraseña, así que mientras dure no se puede seguir adivinando.
+                .accountLocked(usuario.estaBloqueado(OffsetDateTime.now()))
                 .build();
     }
 }

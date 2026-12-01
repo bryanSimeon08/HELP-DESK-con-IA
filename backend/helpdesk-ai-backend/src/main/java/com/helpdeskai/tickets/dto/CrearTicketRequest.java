@@ -1,7 +1,9 @@
 package com.helpdeskai.tickets.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -38,4 +40,9 @@ public class CrearTicketRequest {
     private String descripcion;
 
     private Long categoriaId;
+
+    // Ley 29733: sin el consentimiento informado no se pueden tratar los datos personales.
+    @NotNull(message = "Debes aceptar la política de privacidad para enviar el ticket")
+    @AssertTrue(message = "Debes aceptar la política de privacidad para enviar el ticket")
+    private Boolean aceptaPrivacidad;
 }

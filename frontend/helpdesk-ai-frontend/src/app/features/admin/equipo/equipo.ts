@@ -1,8 +1,10 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Rol, Usuario } from '../../../core/models/usuario.model';
 import { UsuarioService } from '../../../core/services/administracion.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { aplicarErroresDelServidor } from '../../../core/utils/errores-formulario';
 import { mensajeError } from '../../../core/utils/mensaje-error';
 import {
@@ -24,6 +26,11 @@ import { Panel } from '../../../shared/panel/panel';
 export class Equipo {
   private readonly usuariosApi = inject(UsuarioService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  /** El administrador con sesión: no puede desactivarse ni cambiar su clave desde aquí. */
+  protected readonly miEmail = this.auth.email;
 
   protected readonly usuarios = httpResource<Usuario[]>(() => this.usuariosApi.url);
   protected readonly lista = computed(() => (this.usuarios.hasValue() ? this.usuarios.value() : []));
@@ -58,10 +65,112 @@ export class Equipo {
   protected readonly exito = signal('');
   protected readonly error = signal('');
 
+  // ---------- Editar una cuenta existente: datos o contraseña ----------
+
+  protected readonly editando = signal<Usuario | null>(null);
+  protected readonly modoEdicion = signal<'datos' | 'clave'>('datos');
+  protected readonly guardando = signal(false);
+
+  protected readonly formEditar = this.fb.group({
+    nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120), noSoloEspaciosValidator]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+    rol: this.fb.control<Rol>('TECNICO'),
+  });
+
+  protected readonly formClave = this.fb.group(
+    {
+      claveNueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), passwordFuerteValidator]],
+      confirmarClave: ['', [Validators.required]],
+    },
+    { validators: camposIgualesValidator('claveNueva', 'confirmarClave') },
+  );
+
   alternarFormulario(): void {
     this.mostrarFormulario.update((v) => !v);
+    this.editando.set(null);
     this.form.reset();
     this.error.set('');
+  }
+
+  abrirEdicion(usuario: Usuario, modo: 'datos' | 'clave'): void {
+    this.mostrarFormulario.set(false);
+    this.exito.set('');
+    this.error.set('');
+    this.editando.set(usuario);
+    this.modoEdicion.set(modo);
+    this.formEditar.reset({ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol });
+    this.formClave.reset();
+  }
+
+  cerrarEdicion(): void {
+    this.editando.set(null);
+  }
+
+  protected claveNoCoincide(): boolean {
+    return this.formClave.hasError('camposDistintos') && this.formClave.controls.confirmarClave.touched;
+  }
+
+  guardarEdicion(): void {
+    const usuario = this.editando();
+    if (!usuario) return;
+    if (this.formEditar.invalid) {
+      this.formEditar.markAllAsTouched();
+      return;
+    }
+    const datos = this.formEditar.getRawValue();
+    const nuevoEmail = datos.email.trim();
+    this.guardando.set(true);
+    this.error.set('');
+
+    this.usuariosApi.editar(usuario.id, { ...datos, nombre: datos.nombre.trim(), email: nuevoEmail }).subscribe({
+      next: (actualizado) => {
+        this.guardando.set(false);
+        // Si cambió MI correo, el servidor cerró mis sesiones: hay que volver a entrar.
+        if (usuario.email === this.miEmail() && nuevoEmail !== usuario.email) {
+          this.auth.logout();
+          this.router.navigate(['/login'], { queryParams: { motivo: 'datos' } });
+          return;
+        }
+        const avisoSesion =
+          nuevoEmail !== usuario.email || datos.rol !== usuario.rol
+            ? ' Sus sesiones abiertas se cerraron: deberá volver a iniciar sesión.'
+            : '';
+        this.exito.set(`Datos de ${actualizado.nombre} actualizados.${avisoSesion}`);
+        this.editando.set(null);
+        this.usuarios.reload();
+      },
+      error: (err: unknown) => {
+        this.guardando.set(false);
+        // 409 correo de otra cuenta → bajo "email"; 422 (quitarse el rol de admin) → arriba.
+        this.error.set(aplicarErroresDelServidor(this.formEditar, err));
+      },
+    });
+  }
+
+  guardarClave(): void {
+    const usuario = this.editando();
+    if (!usuario) return;
+    if (this.formClave.invalid) {
+      this.formClave.markAllAsTouched();
+      return;
+    }
+    this.guardando.set(true);
+    this.error.set('');
+
+    this.usuariosApi.fijarClave(usuario.id, this.formClave.getRawValue()).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.exito.set(
+          `Contraseña de ${usuario.nombre} actualizada. Su cuenta quedó desbloqueada y sus sesiones abiertas se cerraron.`,
+        );
+        this.editando.set(null);
+        this.usuarios.reload();
+      },
+      error: (err: unknown) => {
+        this.guardando.set(false);
+        this.error.set(aplicarErroresDelServidor(this.formClave, err, { clavesCoinciden: 'confirmarClave' }));
+      },
+    });
   }
 
   /** El error del grupo se muestra bajo la confirmación, cuando el usuario ya la escribió. */

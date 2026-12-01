@@ -13,6 +13,8 @@ CONTRA BD SUPA.txt
 # Datos locales: adjuntos subidos y respaldos de la base (contienen datos personales)
 backend/helpdesk-ai-backend/adjuntos/
 database/respaldo-*.sql
+# Respaldos diarios del docker-compose
+respaldos/
 
 # OS
 .DS_Store

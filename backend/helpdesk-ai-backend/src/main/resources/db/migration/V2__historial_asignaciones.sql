@@ -1,10 +1,9 @@
 -- Migración 001: historial de asignaciones de técnicos.
 -- Registra cada vez que un ticket cambia de técnico (quién lo tenía, a quién pasó y quién lo hizo).
--- Se puede ejecutar más de una vez sin problema (IF NOT EXISTS).
---
--- La aplican solas crear-bd-local.ps1 (base nueva) y migrar-desde-supabase.ps1 (tras restaurar).
--- En una base que ya existía:
---   powershell -ExecutionPolicy Bypass -File database\aplicar-migraciones.ps1
+-- Se puede ejecutar más de una vez sin problema (IF NOT EXISTS): así sirve también en las bases
+-- creadas con los scripts de database/ antes de usar Flyway (baseline en la V1).
+-- Migración de Flyway: el backend la aplica sola al arrancar (spring.flyway). NUNCA editar
+-- un archivo V*.sql ya aplicado: Flyway compara su checksum. Un cambio nuevo = un archivo nuevo.
 
 create table if not exists historial_asignaciones (
     id bigserial primary key,

@@ -30,6 +30,8 @@ export interface CrearTicketRequest {
   titulo: string;
   descripcion: string;
   categoriaId: number | null;
+  /** Consentimiento de la política de privacidad (Ley 29733). */
+  aceptaPrivacidad: boolean;
 }
 
 export interface CambiarEstadoRequest {

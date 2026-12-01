@@ -1,4 +1,4 @@
--- Usuarios de prueba para una base NUEVA (la carga crear-bd-local.ps1 después de schema.sql).
+-- Usuarios de prueba para una base NUEVA (la carga crear-bd-local.ps1 después de V1__esquema_inicial.sql).
 -- Las contraseñas se cifran con BCrypt (pgcrypto), el mismo formato que usa Spring Security.
 -- Cambiarlas (o desactivar estos usuarios) antes de usar el sistema con datos reales.
 --

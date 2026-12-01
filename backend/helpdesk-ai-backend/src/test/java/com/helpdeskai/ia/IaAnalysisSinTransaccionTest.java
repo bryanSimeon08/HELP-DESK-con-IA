@@ -1,5 +1,6 @@
 package com.helpdeskai.ia;
 
+import com.helpdeskai.comentarios.ComentarioRepository;
 import com.helpdeskai.ia.dto.AnalisisIaResultado;
 import com.helpdeskai.tickets.PrioridadTicket;
 import com.helpdeskai.tickets.Ticket;
@@ -35,6 +36,7 @@ class IaAnalysisSinTransaccionTest {
     @Autowired private TicketRepository ticketRepository;
     @Autowired private AnalisisIARepository analisisIARepository;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ComentarioRepository comentarioRepository;
 
     @Test
     void geminiSeLlamaSinTransaccionYElResultadoSeGuarda() {
@@ -55,5 +57,20 @@ class IaAnalysisSinTransaccionTest {
         assertEquals(PrioridadTicket.CRITICA, analizado.getPrioridad());
         assertNotNull(analizado.getSlaVencimiento());
         assertTrue(analisisIARepository.findByTicketId(ticket.getId()).isPresent());
+    }
+
+    @Test
+    void elSaludoNoRepiteElPuntoFinalDelResumen() {
+        Ticket ticket = ticketRepository.save(Ticket.builder().titulo("Impresora").descripcion("No imprime").build());
+        jdbc.update("update tickets set fecha_creacion = current_timestamp where id = ?", ticket.getId());
+        // Gemini a veces termina el resumen con punto: el saludo no debe quedar con "..".
+        when(gemini.analizarTicket(any(), any(), any())).thenReturn(
+                new AnalisisIaResultado("Hardware", "MEDIA", "La impresora no imprime.", new BigDecimal("0.95")));
+
+        iaAnalysisService.analizar(ticket.getId());
+
+        String saludo = comentarioRepository.findByTicketIdOrderByFechaAsc(ticket.getId()).get(0).getMensaje();
+        assertTrue(saludo.contains("Ya revisé tu ticket: La impresora no imprime. Un técnico"), saludo);
+        assertFalse(saludo.contains(".."), saludo);
     }
 }

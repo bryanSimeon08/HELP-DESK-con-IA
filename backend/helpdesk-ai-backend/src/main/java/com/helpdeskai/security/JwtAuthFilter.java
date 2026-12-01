@@ -1,5 +1,6 @@
 package com.helpdeskai.security;
 
+import com.helpdeskai.auth.SesionRepository;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -16,13 +17,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.OffsetDateTime;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    /** Atributo de la petición con el id de la sesión del token (lo usa "cambiar mi contraseña"). */
+    public static final String ATRIBUTO_SESION = "smarthelp.sesion";
+
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final SesionRepository sesionRepository;
 
     @Override
     protected void doFilterInternal(
@@ -42,10 +48,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         try {
             // Verifica firma, vencimiento y que sea un access token (un refresh token no sirve aquí).
-            String email = jwtService.validarAccessToken(jwt);
+            JwtService.TokenLeido token = jwtService.leerAccessToken(jwt);
 
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+            // Sesión revocada (salió, cambió su contraseña, lo desactivaron): el token ya no sirve.
+            boolean sesionValida = token.sesion() == null
+                    || sesionRepository.existsByIdAndFechaRevocacionIsNullAndFechaExpiracionAfter(token.sesion(), OffsetDateTime.now());
+
+            if (sesionValida && token.email() != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = userDetailsService.loadUserByUsername(token.email());
 
                 // Un usuario desactivado por el administrador pierde el acceso aunque su token siga vigente.
                 if (userDetails.isEnabled()) {
@@ -54,6 +64,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                    if (token.sesion() != null) {
+                        request.setAttribute(ATRIBUTO_SESION, token.sesion());
+                    }
                 }
             }
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {

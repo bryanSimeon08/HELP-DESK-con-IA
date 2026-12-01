@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Categoria, CrearUsuarioRequest, Usuario } from '../models/usuario.model';
+import {
+  CambiarClaveRequest,
+  Categoria,
+  CrearUsuarioRequest,
+  EditarUsuarioRequest,
+  FijarClaveRequest,
+  Usuario,
+} from '../models/usuario.model';
 
 /** Categorías (lectura pública, cambios solo ADMIN). */
 @Injectable({ providedIn: 'root' })
@@ -48,6 +55,20 @@ export class UsuarioService {
 
   cambiarEstado(id: number, activo: boolean): Observable<Usuario> {
     return this.http.put<Usuario>(`${this.url}/${id}/estado`, { activo });
+  }
+
+  editar(id: number, request: EditarUsuarioRequest): Observable<Usuario> {
+    return this.http.put<Usuario>(`${this.url}/${id}`, request);
+  }
+
+  /** Contraseña nueva para otra cuenta: la desbloquea y cierra sus sesiones (204). */
+  fijarClave(id: number, request: FijarClaveRequest): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/clave`, request);
+  }
+
+  /** Cambia la contraseña propia: el servidor cierra las demás sesiones y conserva esta (204). */
+  cambiarMiClave(request: CambiarClaveRequest): Observable<void> {
+    return this.http.put<void>(`${this.urlPerfil}/clave`, request);
   }
 }
 

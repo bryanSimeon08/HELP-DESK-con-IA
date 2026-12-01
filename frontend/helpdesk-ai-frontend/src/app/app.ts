@@ -1,11 +1,11 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import AOS from 'aos';
 import { CargaService } from './core/services/carga.service';
 import { Navbar } from './shared/navbar/navbar';
 
 @Component({
-  imports: [RouterOutlet, Navbar],
+  imports: [RouterLink, RouterOutlet, Navbar],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

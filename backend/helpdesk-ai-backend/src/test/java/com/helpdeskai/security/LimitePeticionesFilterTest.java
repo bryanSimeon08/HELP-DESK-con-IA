@@ -52,6 +52,22 @@ class LimitePeticionesFilterTest {
     }
 
     @Test
+    void elLoginYOlvideClaveTienenLimitePorIp() throws Exception {
+        // Valores por defecto de este constructor: 20 logins y 5 pedidos de enlace por ventana.
+        for (int i = 0; i < 20; i++) {
+            assertEquals(200, enviar("POST", "/api/auth/login", "3.3.3.3"));
+        }
+        assertEquals(429, enviar("POST", "/api/auth/login", "3.3.3.3"));
+
+        for (int i = 0; i < 5; i++) {
+            assertEquals(200, enviar("POST", "/api/auth/olvide-clave", "3.3.3.3"));
+        }
+        assertEquals(429, enviar("POST", "/api/auth/olvide-clave", "3.3.3.3"));
+        // Renovar el token no tiene límite: lo hace la app sola cada 15 minutos.
+        assertEquals(200, enviar("POST", "/api/auth/refresh", "3.3.3.3"));
+    }
+
+    @Test
     void cadaIpTieneSuPropioContador() throws Exception {
         enviar("POST", "/api/tickets", "1.1.1.1");
         enviar("POST", "/api/tickets", "1.1.1.1");

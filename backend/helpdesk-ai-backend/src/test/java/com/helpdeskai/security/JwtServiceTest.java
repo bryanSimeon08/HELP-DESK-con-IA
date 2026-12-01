@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Prueba unitaria del JwtService (sin Spring): anatomía, claims, firma y vencimiento. */
@@ -62,12 +64,21 @@ class JwtServiceTest {
     @Test
     void accessYRefreshNoSonIntercambiables() {
         String access = jwt.generarToken(tecnico);
-        String refresh = jwt.generarRefreshToken(tecnico);
+        String refresh = jwt.generarRefreshToken(tecnico, UUID.randomUUID());
 
         assertEquals("tecnico1@smarthelp.com", jwt.validarAccessToken(access));
         assertEquals("tecnico1@smarthelp.com", jwt.validarRefreshToken(refresh));
         assertThrows(JwtException.class, () -> jwt.validarAccessToken(refresh));
         assertThrows(JwtException.class, () -> jwt.validarRefreshToken(access));
+    }
+
+    @Test
+    void losTokensLlevanLaSesionYElRefreshNoExisteSinElla() {
+        UUID sesion = UUID.randomUUID();
+        assertEquals(sesion, jwt.leerAccessToken(jwt.generarToken(tecnico, sesion)).sesion());
+        assertEquals(sesion, jwt.leerRefreshToken(jwt.generarRefreshToken(tecnico, sesion)).sesion());
+        assertNull(jwt.leerAccessToken(jwt.generarToken(tecnico)).sesion());
+        assertThrows(IllegalArgumentException.class, () -> jwt.generarRefreshToken(tecnico, null));
     }
 
     @Test

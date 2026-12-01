@@ -11,13 +11,20 @@ spring:
 
   jpa:
     hibernate:
-      # El schema ya existe (creado por database/schema.sql). Hibernate solo valida
-      # que las entidades coincidan; nunca crea ni modifica tablas por su cuenta.
+      # El esquema lo crea y actualiza Flyway (src/main/resources/db/migration). Hibernate solo
+      # valida que las entidades coincidan; nunca crea ni modifica tablas por su cuenta.
       ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
+
+  flyway:
+    # Base vacía (Docker, servidor nuevo): Flyway crea todo desde la V1.
+    # Base que ya existía (creada con los scripts de database/ antes de usar Flyway): la toma como
+    # si ya tuviera la V1 y aplica de la V2 en adelante (todas usan IF NOT EXISTS).
+    baseline-on-migrate: true
+    baseline-version: 1
 
   mail:
     host: smtp.gmail.com
@@ -38,8 +45,32 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Detrás de nginx/Caddy (Docker): "native" para que la IP del cliente salga de X-Forwarded-For
+  # (la usa el límite de peticiones) y los enlaces se armen con https. Sin proxy: none.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+
+management:
+  # Solo /actuator/health (sin detalles internos). nginx no lo publica: lo usan Docker y el balanceador.
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    # Sin esto, un correo sin configurar marcaría todo el backend como caído.
+    mail:
+      enabled: false
 
 app:
+  cors:
+    # Orígenes (protocolo + dominio + puerto) del frontend que el navegador deja llamar a la API,
+    # separados por comas. Producción: el dominio real (https://soporte.miempresa.com), nunca "*".
+    origenes: ${CORS_ORIGINS:http://localhost:4200}
+
   tickets:
     # Tickets RESUELTOS sin actividad durante estos días se cierran solos (todas las noches a las 3:00).
     dias-cierre-automatico: 7
@@ -75,6 +106,37 @@ app:
     tickets-por-ip: 5
     comentarios-por-ip: 20
     adjuntos-por-ip: 10
+    login-por-ip: 20
+    recuperacion-por-ip: 5
+
+  admin-inicial:
+    # Primer administrador de una instalación nueva. Si el correo no existe se crea; si es la cuenta
+    # semilla sin contraseña, se le asigna. Nunca cambia la clave de una cuenta que ya tiene una.
+    # Después del primer arranque se puede quitar ADMIN_PASSWORD del .env.
+    nombre: ${ADMIN_NOMBRE:Administrador}
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+
+  privacidad:
+    # Ley 29733 de Protección de Datos Personales. Los datos del responsable del tratamiento se
+    # muestran en la página /privacidad: cada empresa los completa con estas variables.
+    version-politica: "1.0"
+    responsable: ${PRIVACIDAD_RESPONSABLE:}
+    ruc: ${PRIVACIDAD_RUC:}
+    direccion: ${PRIVACIDAD_DIRECCION:}
+    correo-contacto: ${PRIVACIDAD_CORREO:}
+    # Meses que se conservan los datos del solicitante después de cerrar su ticket (0 = no anonimizar).
+    meses-retencion: ${PRIVACIDAD_MESES_RETENCION:24}
+    cron-anonimizacion: "0 0 4 * * *"
+
+  cuentas:
+    # Contraseñas incorrectas seguidas antes de bloquear la cuenta, y por cuántos minutos.
+    intentos-maximos: 5
+    minutos-bloqueo: 15
+    # Vigencia del enlace de "¿Olvidaste tu contraseña?".
+    minutos-recuperacion: 30
+    # Limpieza diaria de sesiones y enlaces vencidos.
+    cron-limpieza: "0 30 3 * * *"
 
 springdoc:
   swagger-ui:

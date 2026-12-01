@@ -3,7 +3,7 @@
 #
 # Uso (desde la raiz del repositorio):
 #   powershell -ExecutionPolicy Bypass -File database\crear-bd-local.ps1
-#       -> base nueva con database/schema.sql y los usuarios de prueba (admin y tecnico)
+#       -> base nueva con el esquema (migraciones de Flyway del backend) y los usuarios de prueba (admin y tecnico)
 #   powershell -ExecutionPolicy Bypass -File database\crear-bd-local.ps1 -SinEsquema
 #       -> solo la base vacia, para luego copiar datos con database\migrar-desde-supabase.ps1
 #
@@ -80,7 +80,7 @@ try {
     } elseif ($SinEsquema) {
         Write-Host 'Base vacia lista. Siguiente paso: database\migrar-desde-supabase.ps1'
     } else {
-        Invoke-SqlFile (Join-Path $PSScriptRoot 'schema.sql')
+        Invoke-SqlFile (Join-Path $script:Migraciones 'V1__esquema_inicial.sql')
         Invoke-SqlFile (Join-Path $PSScriptRoot 'usuarios-prueba.sql')
         Invoke-Migraciones $psql $Servidor $Puerto $BaseDatos $Usuario $claveApp
         Write-Host 'Esquema cargado. Usuarios de prueba: admin@helpdeskai.com / Admin123!  y  tecnico@helpdeskai.com / Tecnico123!'

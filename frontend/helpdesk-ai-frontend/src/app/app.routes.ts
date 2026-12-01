@@ -27,9 +27,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/publico/seguimiento/seguimiento').then((m) => m.Seguimiento),
   },
   {
+    path: 'privacidad',
+    title: 'Política de privacidad',
+    loadComponent: () => import('./features/publico/privacidad/privacidad').then((m) => m.Privacidad),
+  },
+  {
     path: 'login',
     title: 'Acceso de personal',
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'recuperar-clave',
+    title: 'Recuperar contraseña',
+    canActivate: [invitadoGuard],
+    loadComponent: () => import('./features/auth/recuperar-clave/recuperar-clave').then((m) => m.RecuperarClave),
+  },
+  {
+    path: 'restablecer-clave',
+    title: 'Crear contraseña nueva',
+    loadComponent: () => import('./features/auth/restablecer-clave/restablecer-clave').then((m) => m.RestablecerClave),
   },
 
   // ---------- Personal (técnicos y administradores) ----------

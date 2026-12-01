@@ -1,8 +1,9 @@
 # SmartHelp — Frontend (Angular 22)
 
 Interfaz web del sistema de gestión de incidencias: inicio público, flujo del solicitante
-(crear ticket y seguimiento con chat en vivo) y panel del personal (bandeja, detalle de ticket,
-dashboard, equipo, categorías y "Mi cuenta").
+(crear ticket con consentimiento de privacidad y seguimiento con chat en vivo), recuperación de
+contraseña y panel del personal (bandeja, detalle de ticket, dashboard, equipo con edición de
+cuentas, categorías y "Mi cuenta" con cambio de contraseña).
 
 ## Requisitos
 
@@ -14,7 +15,7 @@ dashboard, equipo, categorías y "Mi cuenta").
 ```bash
 npm install
 npm start          # ng serve → http://localhost:4200 (recarga sola al guardar)
-npm test           # pruebas unitarias (Vitest): validadores, errores de formulario y guards
+npm test           # pruebas unitarias (Vitest): validadores, guards, interceptores, sesión y formularios
 npm run build      # build de producción en dist/helpdesk-ai-frontend/
 ```
 
@@ -46,7 +47,7 @@ src/
     └── features/               Páginas: publico/, auth/, tickets/, admin/, cuenta/, errores/
 ```
 
-## Temas del curso (semanas 11 a 14) en el código
+## Temas del curso (semanas 11 a 16) en el código
 
 | Semana | Tema | Dónde |
 |---|---|---|
@@ -58,12 +59,16 @@ src/
 | 13 | Errores del backend en el formulario: cada clave de `errores` (400/409) se marca en su campo con `setErrors({ servidor })` | `core/utils/errores-formulario.ts`, `core/utils/mensaje-error.ts` (backend: `GlobalExceptionHandler`, DTO con `@Valid`) |
 | 14 | `HttpClient` tipado en servicios, URL en `environment`, interceptores funcionales (Bearer, carga, 401 → renueva el token, 403 → `/prohibido`), sesión en `sessionStorage` | `core/services/*`, `core/interceptors/interceptores.ts`, `core/services/auth.service.ts`, `src/environments/*` |
 | 14 | `httpResource` con los 4 estados (cargando, error con "Reintentar", vacío, datos) y "Mi cuenta" con `GET /api/perfil` | `features/tickets/bandeja`, `features/admin/dashboard`, `equipo`, `categorias`, `features/cuenta/mi-cuenta` |
+| 16 | Integración con Spring Boot: `apiUrl` por entorno (`fileReplacements` en el build de producción), interfaces con los mismos nombres que los DTO, `subscribe` con `next` y `error`, interceptores registrados con `withInterceptors`, un mensaje por cada código (0, 400, 401, 403, 404, 500) en vez de una pantalla en blanco | `src/environments/*`, `angular.json`, `core/models/*`, `core/interceptors/interceptores.ts` (+ `.spec.ts`), `core/utils/mensaje-error.ts` (+ `.spec.ts`) |
 
 ## Notas
 
 - La URL de la API está en `src/environments/environment.ts` (desarrollo: `http://localhost:8080/api`)
   y `environment.production.ts` (producción: ruta relativa `/api`, para un despliegue donde frontend
-  y backend comparten dominio o hay un proxy reverso).
+  y backend comparten dominio o hay un proxy reverso). `ng build` reemplaza uno por otro gracias a
+  `fileReplacements` en `angular.json`.
+- Si el navegador muestra `blocked by CORS policy`, el origen del frontend no está en `CORS_ORIGINS`
+  del backend. Ver la tabla de diagnóstico en `backend/helpdesk-ai-backend/README.md`.
 - El chat, los adjuntos y el estado del ticket llegan en vivo por WebSocket (`@stomp/stompjs` +
   `sockjs-client`) desde `/ws`. Si la conexión se corta, se reconecta sola, se vuelve a suscribir y
   recarga lo que llegó mientras tanto.

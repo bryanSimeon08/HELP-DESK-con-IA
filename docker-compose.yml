@@ -1,0 +1,135 @@
+# SmartHelp completo en Docker: PostgreSQL + backend + frontend (nginx) + respaldos diarios.
+#
+#   1. Copia .env.example a .env y complétalo (nunca subas el .env a GitHub).
+#   2. docker compose up -d --build
+#   3. Abre URL_PUBLICA (por defecto http://localhost:8088).
+#
+# HTTPS con certificado automático (Let's Encrypt), en un servidor con dominio propio:
+#   docker compose --profile https up -d --build      (ver deploy/Caddyfile y el README)
+
+name: smarthelp
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: helpdesk
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      TZ: ${ZONA_HORARIA:-America/Lima}
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helpdesk -d helpdesk"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Sin "ports": la base solo es accesible desde la red interna de Docker.
+
+  backend:
+    build: ./backend/helpdesk-ai-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/helpdesk
+      DB_USER: helpdesk
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env (openssl rand -base64 32)}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # Todo pasa por el mismo dominio: enlaces de correos, adjuntos y CORS usan la URL pública.
+      FRONTEND_URL: ${URL_PUBLICA:-http://localhost:8088}
+      BACKEND_URL: ${URL_PUBLICA:-http://localhost:8088}
+      CORS_ORIGINS: ${URL_PUBLICA:-http://localhost:8088}
+      FORWARD_HEADERS_STRATEGY: native
+      STORAGE_DIR: /app/adjuntos
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PRIVACIDAD_RESPONSABLE: ${PRIVACIDAD_RESPONSABLE:-}
+      PRIVACIDAD_RUC: ${PRIVACIDAD_RUC:-}
+      PRIVACIDAD_DIRECCION: ${PRIVACIDAD_DIRECCION:-}
+      PRIVACIDAD_CORREO: ${PRIVACIDAD_CORREO:-}
+      PRIVACIDAD_MESES_RETENCION: ${PRIVACIDAD_MESES_RETENCION:-24}
+      TZ: ${ZONA_HORARIA:-America/Lima}
+    volumes:
+      - adjuntos:/app/adjuntos
+    # Sin "ports": solo nginx (frontend) le habla. /actuator/health queda interno.
+
+  frontend:
+    build: ./frontend/helpdesk-ai-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Por defecto solo en esta PC (127.0.0.1:8088). En una intranet sin HTTPS: PUBLICAR_HTTP=80.
+      # Con el perfil https, Caddy ocupa 80/443 y este puerto puede quedarse en 127.0.0.1.
+      - "${PUBLICAR_HTTP:-127.0.0.1:8088}:80"
+
+  # Respaldo diario de la base y de los adjuntos en ./respaldos (se borran los de más de DIAS_RESPALDO días).
+  respaldo:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: helpdesk
+      PGDATABASE: helpdesk
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      DIAS_RESPALDO: ${DIAS_RESPALDO:-14}
+      TZ: ${ZONA_HORARIA:-America/Lima}
+    volumes:
+      - ./respaldos:/respaldos
+      - adjuntos:/adjuntos:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -o pipefail
+        while true; do
+          fecha=$$(date +%Y%m%d-%H%M)
+          if pg_dump --no-owner --no-privileges | gzip > /respaldos/.helpdesk.tmp; then
+            mv /respaldos/.helpdesk.tmp /respaldos/helpdesk-$$fecha.sql.gz
+            tar czf /respaldos/adjuntos-$$fecha.tar.gz -C /adjuntos .
+            echo "Respaldo listo: helpdesk-$$fecha.sql.gz y adjuntos-$$fecha.tar.gz"
+          else
+            echo "ERROR: falló pg_dump; se reintenta en una hora" >&2
+            rm -f /respaldos/.helpdesk.tmp
+            sleep 3600
+            continue
+          fi
+          find /respaldos -name 'helpdesk-*.sql.gz' -mtime +$${DIAS_RESPALDO} -delete
+          find /respaldos -name 'adjuntos-*.tar.gz' -mtime +$${DIAS_RESPALDO} -delete
+          sleep 86400
+        done
+
+  # HTTPS automático (Let's Encrypt). Requiere un dominio que apunte a este servidor y los puertos 80/443 libres.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      # Compose lee este valor aunque no se use el perfil https: por eso no puede ser obligatorio.
+      # Sin DOMINIO, Caddy serviría https://localhost con un certificado local (solo para pruebas).
+      DOMINIO: ${DOMINIO:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-datos:/data
+      - caddy-config:/config
+
+volumes:
+  datos-postgres:
+  adjuntos:
+  caddy-datos:
+  caddy-config:

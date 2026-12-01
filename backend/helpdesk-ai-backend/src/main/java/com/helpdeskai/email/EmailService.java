@@ -63,7 +63,35 @@ public class EmailService {
         }
     }
 
+    /** Enlace para restablecer la contraseña del personal. El enlace nunca se escribe en el log. */
+    public void enviarRecuperacionClave(String destinatario, String nombre, String enlace, long minutosVigencia) {
+        if (remitente == null || remitente.isBlank()) {
+            log.warn("MAIL_USERNAME no configurado: no se pudo enviar el enlace para restablecer la contraseña de {}.", destinatario);
+            return;
+        }
+        try {
+            enviar(destinatario, "Restablece tu contraseña de SmartHelp", htmlRecuperacionClave(nombre, enlace, minutosVigencia));
+            log.info("Correo para restablecer la contraseña enviado a {}", destinatario);
+        } catch (Exception e) {
+            log.warn("No se pudo enviar el correo para restablecer la contraseña a {}.", destinatario, e);
+        }
+    }
+
     // ---------- Contenido (package-private para poder probarlo sin enviar correos) ----------
+
+    static String htmlRecuperacionClave(String nombre, String enlace, long minutosVigencia) {
+        return """
+                <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
+                  <h2 style="color:#1b6fc4;">SmartHelp</h2>
+                  <p>Hola %s,</p>
+                  <p>Recibimos una solicitud para restablecer la contraseña de tu cuenta.</p>
+                  <p><a href="%s" style="display:inline-block; background:#1b6fc4; color:#fff; padding:10px 18px; border-radius:8px; text-decoration:none;">Crear una contraseña nueva</a></p>
+                  <p>El enlace sirve una sola vez y vence en %d minutos.</p>
+                  <p style="color:#64748b; font-size: 13px;">Si no fuiste tú, ignora este correo: tu contraseña actual sigue funcionando.</p>
+                  <p style="color:#64748b; font-size: 13px; margin-top: 24px;">Este correo fue generado automáticamente por SmartHelp.</p>
+                </div>
+                """.formatted(esc(nombre), esc(enlace), minutosVigencia);
+    }
 
     static String htmlCodigoSeguimiento(String nombreSolicitante, String tituloTicket, String codigoSeguimiento, String enlace) {
         return """

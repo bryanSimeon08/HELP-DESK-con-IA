@@ -38,6 +38,8 @@ export class CrearTicket {
     categoriaId: this.fb.control<number | null>(null),
     titulo: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(150), noSoloEspaciosValidator]],
     descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(MAX_DESCRIPCION), noSoloEspaciosValidator]],
+    // Ley 29733: consentimiento informado (el backend lo exige con @AssertTrue).
+    aceptaPrivacidad: [false, [Validators.requiredTrue]],
   });
 
   protected readonly maxDescripcion = MAX_DESCRIPCION;
@@ -65,6 +67,7 @@ export class CrearTicket {
         titulo: datos.titulo.trim(),
         descripcion: datos.descripcion.trim(),
         categoriaId: datos.categoriaId,
+        aceptaPrivacidad: datos.aceptaPrivacidad,
       })
       .subscribe({
         next: (ticket) => {

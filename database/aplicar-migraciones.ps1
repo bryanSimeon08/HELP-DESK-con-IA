@@ -1,4 +1,5 @@
-# Aplica a una base que YA existe los cambios de esquema de database/migraciones (en orden).
+# Aplica a una base que YA existe las migraciones del backend (src/main/resources/db/migration, V2 en adelante).
+# Normalmente no hace falta: Flyway las aplica solo al arrancar el backend.
 # No borra datos y se puede ejecutar las veces que haga falta. Usa las credenciales del .env.
 #
 # Uso (desde la raiz del repositorio):

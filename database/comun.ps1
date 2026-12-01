@@ -4,6 +4,8 @@
 $script:Raiz = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $script:Backend = Join-Path $script:Raiz 'backend\helpdesk-ai-backend'
 $script:EnvFile = Join-Path $script:Backend '.env'
+# Migraciones de Flyway (V1 = esquema inicial). El backend las aplica solo al arrancar.
+$script:Migraciones = Join-Path $script:Backend 'src\main\resources\db\migration'
 
 # Carpeta "bin" de PostgreSQL: la indicada, la de psql en el PATH o la version instalada mas nueva.
 function Find-PgBin([string]$PgBin) {
@@ -54,12 +56,13 @@ function New-HexPassword { return (-join ((New-RandomBytes 20) | ForEach-Object 
 # Clave JWT HS256: 32 bytes aleatorios en Base64.
 function New-JwtSecret { return [Convert]::ToBase64String((New-RandomBytes 32)) }
 
-# Aplica en orden los archivos de database/migraciones (todos se pueden ejecutar varias veces).
+# Aplica en orden las migraciones posteriores a la V1 (todas se pueden ejecutar varias veces).
+# Es opcional: Flyway hace lo mismo al arrancar el backend.
 function Invoke-Migraciones([string]$Psql, [string]$Servidor, [int]$Puerto, [string]$BaseDatos, [string]$Usuario, [string]$Clave) {
     $env:PGPASSWORD = $Clave
     $env:PGCLIENTENCODING = 'UTF8'
     try {
-        foreach ($archivo in (Get-ChildItem (Join-Path $script:Raiz 'database\migraciones') -Filter '*.sql' | Sort-Object Name)) {
+        foreach ($archivo in (Get-ChildItem $script:Migraciones -Filter 'V*.sql' | Where-Object { $_.Name -notlike 'V1__*' } | Sort-Object { [int]($_.Name -replace '^V(\d+)__.*', '$1') })) {
             & $Psql -h $Servidor -p $Puerto -U $Usuario -d $BaseDatos -v ON_ERROR_STOP=1 -q -f $archivo.FullName
             if ($LASTEXITCODE -ne 0) { throw "Fallo la migracion $($archivo.Name) (ver mensaje arriba)." }
             Write-Host "Migracion aplicada: $($archivo.Name)"

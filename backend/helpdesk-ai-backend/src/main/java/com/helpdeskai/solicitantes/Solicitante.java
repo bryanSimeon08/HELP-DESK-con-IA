@@ -33,4 +33,15 @@ public class Solicitante {
 
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private OffsetDateTime fechaCreacion;
+
+    /** Cuándo aceptó la política de privacidad (Ley 29733) y qué versión aceptó. */
+    @Column(name = "fecha_consentimiento")
+    private OffsetDateTime fechaConsentimiento;
+
+    @Column(name = "version_politica", length = 20)
+    private String versionPolitica;
+
+    /** Si tiene fecha, sus datos personales ya se reemplazaron (fin del plazo de conservación). */
+    @Column(name = "fecha_anonimizacion")
+    private OffsetDateTime fechaAnonimizacion;
 }
